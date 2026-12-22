@@ -1941,10 +1941,10 @@ function renderReferenceInventory(fullGrid) {
     fullGrid.appendChild(slot);
   });
   const info = document.createElement('div');
-  info.style.cssText = 'grid-column:1/-1;padding:8px;color:#cceeff;font-size:10px;text-align:center;line-height:1.4;';
+  info.style.cssText = 'grid-column:1/-1;padding:9px 8px;color:#cceeff;font-size:10px;text-align:center;line-height:1.45;border:1px solid #3e7896;border-radius:6px;background:rgba(5,24,39,.72);';
   info.textContent = ITEM_DB_STATE.loaded
-    ? 'Showing ' + shown.length + ' of ' + matches.length.toLocaleString() + ' matches · ' + EXTENDED_ITEM_DB.size.toLocaleString() + ' metadata records. Reference only; not yet usable in gameplay.'
-    : 'Database unavailable: ' + ITEM_DB_STATE.error;
+    ? 'CATALOG V2 · MOBILE 4-COLUMN LAYOUT · ' + shown.length + ' of ' + matches.length.toLocaleString() + ' matches · ' + EXTENDED_ITEM_DB.size.toLocaleString() + ' metadata records. Reference only; not yet usable in gameplay.'
+    : 'CATALOG V2 · Database unavailable: ' + ITEM_DB_STATE.error;
   fullGrid.appendChild(info);
 }
 function renderInventory() {
