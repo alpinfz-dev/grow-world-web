@@ -1038,11 +1038,36 @@ const WEARS = [
 WEARS.forEach(([id,name,slot,c1,c2,desc]) => reg(id, name, 'wear', 'wear', { solid:false, slot, c1, c2, desc }));
 
 // Generate matching Seed for every breakable block/farmable/interactive
+const TREE_FRUITS = {
+  dirt:'Earth Apple', rock:'Stone Berry', grass:'Green Apple', wood:'Acorn',
+  leaves:'Forest Berry', bamboo:'Bamboo Shoot', mushroom:'Glowcap', cactus:'Prickly Pear',
+  sugar_cane:'Sugar Cane', pepper_tree:'Hot Pepper', sand:'Desert Date', ice:'Frost Berry',
+  crystal:'Crystal Plum', gold:'Golden Fig', diamond_block:'Diamond Berry',
+  emerald_block:'Emerald Pear', coral:'Coral Cherry', mossy_brick:'Moss Berry'
+};
+function getRarity(item) {
+  if (!item) return 'Common';
+  if (item.rarity) return item.rarity;
+  if ((item.gem||1) >= 14) return 'Legendary';
+  if ((item.gem||1) >= 9) return 'Epic';
+  if ((item.gem||1) >= 5) return 'Rare';
+  if ((item.gem||1) >= 3) return 'Uncommon';
+  return 'Common';
+}
+const RARITY_COLORS = { Common:'#d7e3ed', Uncommon:'#65e879', Rare:'#55c9ff', Epic:'#c58bff', Legendary:'#ffd65a' };
 Object.values(ITEMS).slice().forEach(it => {
   if (['block','bg','platform','light','spring','trampoline','note','sign','portal','display','chest','checkpoint','spikes'].includes(it.type) && !it.unbreakable) {
     const sid = it.id + '_seed';
+    const rarity = getRarity(it);
+    const treeName = `${it.name} Tree`;
+    const fruitId = `${it.id}_fruit`;
+    const fruitName = TREE_FRUITS[it.id] || `${it.name} Fruit`;
     it.seed = sid;
-    ITEMS[sid] = { id: sid, name: it.name + ' Seed', cat: 'seeds', type: 'seed', target: it.id, grow: it.grow || 10, c1: it.c1, c2: it.c2, desc: `Plant to grow ${it.name}.` };
+    it.rarity = rarity;
+    it.treeName = treeName;
+    it.fruitId = fruitId;
+    ITEMS[sid] = { id:sid, name:it.name+' Seed', cat:'seeds', type:'seed', target:it.id, grow:it.grow||10, c1:it.c1, c2:it.c2, rarity, treeName, fruitId, desc:`Plant to grow ${treeName}. Harvest for ${it.name}, its Seed and ${fruitName}.` };
+    ITEMS[fruitId] = { id:fruitId, name:fruitName, cat:'fruits', type:'fruit', solid:false, c1:it.c2||it.c1, c2:it.c1, rarity, desc:`Fruit harvested from ${treeName}.` };
   }
 });
 
@@ -1638,8 +1663,9 @@ function renderInventory() {
   }).forEach(id => fullGrid.appendChild(mkSlot(id, false)));
 
   const d = ITEMS[selectedDetailId] || ITEMS.fist;
-  document.getElementById('invDetailName').textContent = d.name + (isEquipped(d.id)?' (Equipped)':'');
-  document.getElementById('invDetailDesc').textContent = d.desc;
+  const rarity=getRarity(d);
+  document.getElementById('invDetailName').textContent = d.name + (isEquipped(d.id)?' (Equipped)':'') + (d.type==='seed' || d.type==='fruit' || d.treeName ? ` • ${rarity}` : '');
+  document.getElementById('invDetailDesc').textContent = d.desc + (d.type==='seed' ? ` | Tree: ${d.treeName} | Rarity: ${rarity}` : (d.type==='fruit' ? ` | Rarity: ${rarity}` : ''));
   document.getElementById('btnInvAction').textContent = d.type==='wear' ? (isEquipped(d.id)?'Unequip':'Equip') : 'Hold';
   document.getElementById('btnInvTrash').classList.toggle('hidden', d.id==='fist' || d.id==='wrench');
 }
@@ -1985,10 +2011,16 @@ function interactTile(tx, ty) {
     if (tr) {
       const age = (Date.now()-tr.plantedAt)/1000;
       if (age >= tr.grow) {
-        const prod = ITEMS[tr.seed].target;
-        dropItem(cx, cy, prod, 2+Math.floor(Math.random()*2));
-        if (Math.random()<0.75) dropItem(cx, cy, tr.seed, 1);
+        const seedItem = ITEMS[tr.seed];
+        const prod = seedItem?.target;
+        const fruitId = seedItem?.fruitId;
+        const rarity = seedItem?.rarity || 'Common';
+        const fruitQty = rarity==='Legendary' ? 2+Math.floor(Math.random()*2) : 1+Math.floor(Math.random()*2);
+        if (prod) dropItem(cx, cy, prod, 2+Math.floor(Math.random()*2));
+        if (Math.random()<0.82) dropItem(cx, cy, tr.seed, 1);
+        if (fruitId) dropItem(cx, cy, fruitId, fruitQty);
         dropGems(cx, cy, Math.max(2, (ITEMS[prod]?.gem||2)*2));
+        addFloat(cx, cy-28, `+${fruitQty} ${ITEMS[fruitId]?.name||'Fruit'} • ${rarity}`, RARITY_COLORS[rarity]);
         delete world.trees[key]; AudioFX.harvest(); addParticle(cx, cy, '#76e34f', 12); saveLocal();
       } else { AudioFX.punch(); addFloat(cx, cy-8, `${Math.ceil(tr.grow-age)}s`, '#ffe26a'); }
       return;
@@ -2250,15 +2282,37 @@ function render() {
   for (const k in world.trees) {
     const [tx,ty]=k.split(',').map(Number); if(tx<sx||tx>ex||ty<sy||ty>ey) continue;
     const tr=world.trees[k], p=Math.min(1,(now-tr.plantedAt)/1000/tr.grow), sit=ITEMS[tr.seed];
+    const base=ITEMS[sit?.target], rarity=sit?.rarity||'Common', fruitColor=ITEMS[sit?.fruitId]?.c1||'#e84b4b';
     ctx.fillStyle='#6e4722'; ctx.fillRect(tx*T+14,ty*T+32-22*p,4,22*p);
     const r=6+9*p; ctx.fillStyle=sit?.c1||'#3fa82c'; ctx.fillRect(tx*T+16-r,ty*T+26-20*p-r*0.7,r*2,r*1.3);
-    if (p>=1) { ctx.fillStyle='#fff9b0'; ctx.fillRect(tx*T+14,ty*T+2+Math.sin(tSec*8+tx)*2,4,4); }
+    if (p>=1) {
+      const sway=Math.sin(tSec*5+tx)*1.5;
+      for (const [fx,fy] of [[-7,0],[7,2],[-2,7],[5,-6]]) {
+        ctx.fillStyle='#351b12'; ctx.fillRect(tx*T+16+fx,ty*T+14+fy+sway,5,5);
+        ctx.fillStyle=fruitColor; ctx.fillRect(tx*T+17+fx,ty*T+14+fy+sway,4,4);
+        ctx.fillStyle='rgba(255,255,255,.7)'; ctx.fillRect(tx*T+18+fx,ty*T+15+fy+sway,1,1);
+      }
+    }
+    if (p>=1 || Math.hypot(player.x-(tx*T),player.y-(ty*T))<125) {
+      const label=sit?.treeName||base?.name||'Tree';
+      ctx.font='bold 9px Trebuchet MS'; ctx.textAlign='center';
+      ctx.fillStyle='#091826'; ctx.fillText(label,tx*T+17,ty*T-3);
+      ctx.fillStyle=RARITY_COLORS[rarity]||'#fff'; ctx.fillText(rarity.toUpperCase(),tx*T+17,ty*T-13);
+    }
   }
   dropGemsList.forEach(g => {
     ctx.save(); ctx.translate(Math.round(g.x),Math.round(g.y)); ctx.rotate(tSec*5);
     ctx.fillStyle='#091826'; ctx.fillRect(-5,-5,10,10); ctx.fillStyle=g.col; ctx.fillRect(-4,-4,8,8); ctx.restore();
   });
-  dropItemsList.forEach(d => { if(SPRITES[d.id]) ctx.drawImage(SPRITES[d.id],Math.round(d.x-10),Math.round(d.y-10),20,20); });
+  dropItemsList.forEach(d => {
+    if(SPRITES[d.id]) ctx.drawImage(SPRITES[d.id],Math.round(d.x-10),Math.round(d.y-10),20,20);
+    const it=ITEMS[d.id], rarity=getRarity(it);
+    if (it && Math.hypot(player.x+11-d.x,player.y+15-d.y)<150) {
+      ctx.font='bold 9px Trebuchet MS'; ctx.textAlign='center';
+      ctx.fillStyle='#071726'; ctx.fillText(`${it.name} x${d.qty}`,Math.round(d.x+1),Math.round(d.y-13));
+      ctx.fillStyle=RARITY_COLORS[rarity]||'#fff'; ctx.fillText(rarity,Math.round(d.x),Math.round(d.y-14));
+    }
+  });
 
   npcs.forEach(n => drawAvatar(n.x,n.y,{...n,speech:n.speechTimer>0?n.speech:''}));
   Object.values(remotePlayers).forEach(rp => drawAvatar(rp.x,rp.y,{name:rp.name,dir:rp.dir,...rp.equipped,punchTimer:rp.punch?0.12:0,speech:rp.bubble}));
