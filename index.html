@@ -705,6 +705,158 @@
   @media(max-width:700px){#invDrawer{width:96vw!important;min-width:0!important}#invBody{padding:8px 7px!important;gap:8px!important}.inv-top-row{gap:5px!important}.inv-top-row:before{font-size:11px}.inv-tabs{flex-basis:100%!important;order:1}#invSearch{order:2;flex:1 1 100%!important;width:100%!important}#invFullGrid{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:7px!important;padding:6px!important;max-height:32vh!important}#invDetailBar{min-height:64px!important;gap:6px!important;padding:5px 6px!important}#invDetailIcon{width:50px!important;height:50px!important;flex-basis:50px!important}#invDetailName{font-size:12px!important}#invDetailDesc{font-size:9px!important}#btnInvAction,#btnInvTrash{min-height:33px!important;padding:4px 7px!important;font-size:9px!important}#hotbarRow .inv-slot{width:49px!important;height:49px!important;min-width:49px!important}}
   @media(orientation:landscape) and (max-height:520px){#invDrawer{width:min(88vw,1040px)!important}#invFullGrid{grid-template-columns:repeat(8,minmax(0,1fr))!important;max-height:30vh!important}#invDetailBar{min-height:62px!important}}
 
+
+  /* ===== GROW WORLD UI REDESIGN • CLASSIC PIXEL MMO ===== */
+  :root {
+    --gw-frame:#102c43;
+    --gw-frame-light:#75c9ef;
+    --gw-panel-top:#4aa9df;
+    --gw-panel-bottom:#1b659b;
+    --gw-panel-inner:#123f66;
+    --gw-gold:#ffdc64;
+    --gw-green:#62d94e;
+  }
+  body { background:#173c59; }
+  .gt-panel {
+    background:linear-gradient(180deg,rgba(66,157,211,.98) 0%,rgba(30,103,157,.98) 48%,rgba(19,69,111,.99) 100%);
+    border:3px solid var(--gw-frame);
+    border-radius:9px;
+    box-shadow:inset 0 0 0 2px rgba(171,230,255,.82),inset 0 8px 0 rgba(255,255,255,.12),0 5px 0 rgba(5,22,37,.72),0 12px 28px rgba(0,0,0,.38);
+  }
+  .gt-pill {
+    background:linear-gradient(180deg,#328fc6,#14527f);
+    border:2px solid var(--gw-frame);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.38),0 3px 0 rgba(5,22,37,.55);
+  }
+  .gt-btn {
+    border:2px solid #102b40;
+    border-radius:7px;
+    font-weight:900;
+    letter-spacing:.25px;
+    box-shadow:inset 0 2px 0 rgba(255,255,255,.48),inset 0 -3px 0 rgba(0,0,0,.24),0 3px 0 #0a2235;
+  }
+  .gt-btn:active { transform:translateY(2px); }
+  .gt-btn-green { background:linear-gradient(#83ed5d 0%,#48bf36 52%,#27852a 100%); }
+  .gt-btn-blue { background:linear-gradient(#70d4ff 0%,#329bd8 52%,#17649d 100%); }
+  .gt-btn-gold { background:linear-gradient(#ffe98a 0%,#f0b83e 55%,#bc7419 100%); }
+  .gt-btn-purple { background:linear-gradient(#c49aff 0%,#8c5cdb 55%,#59349a 100%); }
+  .gt-btn-red { background:linear-gradient(#ff8980 0%,#df4945 55%,#9e292b 100%); }
+  .gt-input {
+    border:2px solid #102d44;
+    border-radius:6px;
+    background:linear-gradient(180deg,#0c263d,#102f4a);
+    box-shadow:inset 0 2px 5px rgba(0,0,0,.5),inset 0 0 0 1px rgba(117,201,239,.5);
+  }
+  .gt-input:focus { box-shadow:inset 0 0 0 2px var(--gw-gold),0 0 0 2px rgba(255,220,100,.22); }
+  #titleScreen { gap:10px; background:radial-gradient(ellipse at 50% 32%,rgba(71,176,226,.2),transparent 58%); }
+  .title-banner { margin-bottom:3px; }
+  .title-word {
+    font-family:'Trebuchet MS',system-ui,sans-serif;
+    font-size:clamp(42px,9vw,76px);
+    letter-spacing:2px;
+    -webkit-text-stroke:3px #102b40;
+    filter:drop-shadow(0 4px 0 #071a2b) drop-shadow(0 8px 15px rgba(0,0,0,.45));
+  }
+  .title-sub { font-weight:900; text-shadow:1px 2px 0 #102b40; }
+  #titleScreen > .gt-panel { position:relative; overflow:hidden; }
+  #titleScreen > .gt-panel::before,
+  #worldSelectScreen > .gt-panel::before {
+    content:""; position:absolute; inset:5px 5px auto; height:3px;
+    background:linear-gradient(90deg,transparent,rgba(255,255,255,.58),transparent);
+    pointer-events:none;
+  }
+  #btnPlay { min-height:54px; font-size:22px!important; letter-spacing:1px; }
+  #worldSelectScreen .gt-panel { position:relative; }
+  .world-card {
+    border:2px solid #102d44;
+    background:linear-gradient(180deg,rgba(38,104,151,.96),rgba(12,48,78,.98));
+    box-shadow:inset 0 0 0 1px rgba(143,218,255,.55),0 3px 0 rgba(4,21,35,.5);
+  }
+  .world-card:active { transform:translateY(2px); }
+  #hudTopLeft .player-pill { background:linear-gradient(180deg,rgba(42,119,166,.97),rgba(13,57,91,.98)); }
+  #hudTopCenter { gap:5px; }
+  #worldBanner { padding:5px 12px; border-width:2px; }
+  #chatLogBox { border-width:2px; box-shadow:inset 0 0 0 1px rgba(111,197,239,.4),0 3px 0 rgba(4,19,32,.38); }
+  #hudTopRight .hud-icon-btn { width:41px;height:41px;font-size:18px; }
+  #invDrawer { width:min(68vw,590px); }
+  #invBody { gap:7px; padding:7px; }
+  #invHandle { width:100px;height:24px;font-size:12px; }
+  #invExpandedWrap { gap:7px; }
+  .inv-tabs { gap:4px; }
+  .inv-tab { min-height:31px; padding:4px 8px; }
+  #invFullGrid { grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:5px;max-height:min(26vh,220px); }
+  .inv-slot { width:46px;height:46px;min-width:46px;border-radius:6px; }
+  .inv-slot.selected { border-color:#ffe276;box-shadow:inset 0 0 0 2px #ffe276,0 0 0 2px rgba(255,226,118,.25),0 0 12px rgba(255,210,51,.55); }
+  #invDetailBar { border:2px solid rgba(117,201,239,.65); }
+  .modal-backdrop { background:rgba(3,13,23,.76);backdrop-filter:blur(3px); }
+  .modal-card { border-radius:10px; }
+  .modal-header { border-bottom:2px solid rgba(173,229,255,.5); }
+  .modal-title { font-weight:900;text-shadow:2px 2px 0 #102b40; }
+  .store-item,.recipe-row {
+    border-color:#17496b;
+    background:linear-gradient(180deg,rgba(13,48,75,.96),rgba(7,30,49,.98));
+    box-shadow:inset 0 1px 0 rgba(145,216,249,.18),0 2px 0 rgba(0,0,0,.28);
+  }
+  .ctrl-btn {
+    border:2px solid #102b40;
+    box-shadow:inset 0 0 0 2px rgba(153,222,255,.62),inset 0 2px 0 rgba(255,255,255,.18),0 4px 0 rgba(3,17,29,.72);
+    backdrop-filter:blur(3px);
+  }
+  .ctrl-btn:active,.ctrl-btn.pressed { transform:translateY(2px) scale(.96); }
+  @media (max-width:700px) {
+    #hudTopLeft { max-width:57vw; }
+    #hudTopRight { gap:3px; }
+    #hudTopRight .hud-icon-btn { width:34px;height:34px;font-size:15px; }
+    #invDrawer { width:min(96vw,560px); }
+    #invFullGrid { max-height:22vh;grid-template-columns:repeat(auto-fill,minmax(43px,1fr)); }
+    .inv-slot { width:42px;height:42px;min-width:42px; }
+    #touchLeft { left:max(8px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));gap:6px; }
+    #touchRight { right:max(8px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));gap:6px; }
+    .ctrl-btn { width:48px;height:48px;font-size:20px; }
+    #hudTopCenter { top:48px;width:min(48vw,260px); }
+    #chatLogBox { max-height:42px;font-size:10px; }
+    #chatLogBox.expanded { max-height:115px; }
+  }
+  @media (orientation:portrait) and (max-width:700px) {
+    #hudTopCenter { top:49px;left:50%;width:48vw; }
+    #hudTopLeft { max-width:54vw; }
+    #hudTopRight { top:auto;right:8px;bottom:82px;flex-direction:column; }
+    #hudTopRight .hud-icon-btn { width:36px;height:36px; }
+    #invDrawer { bottom:0;width:100vw; }
+    #invBody { border-radius:9px 9px 0 0;padding-bottom:max(7px,env(safe-area-inset-bottom)); }
+    #invFullGrid { max-height:19vh; }
+    #touchLeft { bottom:86px; }
+    #touchRight { bottom:86px; }
+    #chatBarRow { gap:3px; }
+    #chatInput { min-width:0; }
+  }
+  @media (max-height:440px) {
+    #invDrawer { width:min(72vw,560px); }
+    #invFullGrid { max-height:100px; }
+    #hudTopCenter { top:4px;width:34vw; }
+    #hudTopRight .hud-icon-btn { width:33px;height:33px; }
+    .ctrl-btn { width:43px;height:43px; }
+  }
+
+
+/* Lock management panel — original GROW WORLD styling */
+.lock-management-panel{display:flex;flex-direction:column;gap:10px;padding:12px;margin:2px 0 12px;background:linear-gradient(180deg,#183f61,#102b46);border:2px solid #071a2b;border-radius:10px;box-shadow:inset 0 0 0 1px #6fcaff,0 4px 0 #071a2b;color:#eaf8ff}
+.lock-panel-heading{display:flex;align-items:center;gap:10px;padding-bottom:9px;border-bottom:1px solid rgba(151,220,255,.28)}
+.lock-panel-icon{display:grid;place-items:center;width:42px;height:42px;border:2px solid #8bdcff;border-radius:8px;background:linear-gradient(145deg,#276b9d,#123452);font-size:23px;box-shadow:inset 0 0 0 2px #0a2339}
+.lock-panel-heading strong,.lock-panel-heading small{display:block}.lock-panel-heading strong{font-size:13px;letter-spacing:1.2px;color:#ffe27b}.lock-panel-heading small{font-size:10px;color:#a9dfff;margin-top:3px}
+.lock-info-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 9px;background:rgba(4,18,31,.42);border:1px solid rgba(133,203,245,.22);border-radius:6px;font-size:11px}
+.lock-info-row span{font-size:9px;font-weight:900;letter-spacing:1px;color:#9ac8e8}.lock-info-row strong{color:#fff0a4;text-align:right;overflow-wrap:anywhere}
+.lock-status{padding:7px 9px;border-radius:6px;text-align:center;font-size:10px;font-weight:900;letter-spacing:1px;border:1px solid}.lock-status.is-private{background:#512b35;border-color:#d76a78;color:#ffc3c8}.lock-status.is-public{background:#174a3a;border-color:#5ad39b;color:#b6ffda}
+.lock-permanent-note{font-size:10px;color:#ffd98a;padding:7px 9px;background:rgba(118,75,16,.24);border:1px solid rgba(255,205,102,.28);border-radius:6px}.lock-help-text{margin:0;color:#b9d9ef;font-size:10px;line-height:1.5}
+.lock-action-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}.lock-action-grid .gt-btn{min-height:38px;font-size:10px}.lock-action-grid .lock-pickup{grid-column:1/-1}
+@media(max-width:480px){.lock-management-panel{padding:10px}.lock-action-grid{grid-template-columns:1fr}.lock-action-grid .lock-pickup{grid-column:auto}}
+
+/* Lock access list */
+.lock-access-panel{display:flex;flex-direction:column;gap:8px;margin:10px 0 12px;padding:11px;background:linear-gradient(180deg,#153754,#10283e);border:2px solid #071a2b;border-radius:9px;box-shadow:inset 0 0 0 1px #5ca9d5}
+.lock-access-title,.lock-access-online-title{font-size:11px;font-weight:900;letter-spacing:1px;color:#ffe27b}.lock-access-online-title{margin-top:5px;color:#9edfff}
+.lock-access-add{display:flex;gap:6px;align-items:stretch}.lock-access-add .gt-input{min-width:0;flex:1;font-size:11px}.lock-access-add .gt-btn{padding:5px 12px;font-size:11px}
+.lock-access-list{display:flex;flex-direction:column;gap:5px}.lock-access-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 7px;background:rgba(3,14,25,.45);border:1px solid rgba(125,194,231,.2);border-radius:5px;color:#e8f7ff;font-size:10px}.lock-access-item span{min-width:0;overflow-wrap:anywhere}.lock-access-empty{padding:8px;text-align:center;color:#9bbbd0;font-size:10px;background:rgba(3,14,25,.3);border-radius:5px}
+@media(max-width:420px){.lock-access-add{flex-direction:column}.lock-access-add .gt-btn{min-height:34px}}
 </style>
 </head>
 <body>
@@ -1446,6 +1598,15 @@ function buildSprites() {
 // =========================================================================
 const SAVE_KEY = 'growingss_save_v2';
 const CFG_KEY = 'growingss_fb_cfg_v1';
+const BACKEND_URL_KEY = 'grow_world_backend_url_v1';
+let backendBaseUrl = localStorage.getItem(BACKEND_URL_KEY) || '';
+let backendToken = '';
+let backendAccountId = '';
+let backendWorlds = [];
+let backendCurrentWorldId = '';
+let backendSocket = null;
+let backendLastPing = 0;
+let backendLastMove = 0;
 
 let mode = 'title'; // title | worldselect | play
 let isOnline = false;
@@ -1510,6 +1671,7 @@ function makeRng(seed) {
 }
 
 function getEffectiveUid() {
+  if (backendToken && backendAccountId) return backendAccountId;
   if (isOnline && fb?.uid) return fb.uid;
   if (offlineRole === 'access') return 'OFFLINE_ACCESS_FRIEND';
   if (offlineRole === 'visitor') return 'OFFLINE_VISITOR';
@@ -1790,11 +1952,12 @@ function pushTileOnline(tx, ty, data) {
   });
 }
 function updateConnUI() {
+  const online = !!backendToken || (isOnline && !!fb);
   const b = document.getElementById('titleConnBadge');
-  b.className = 'conn-badge ' + (isOnline ? 'conn-online' : 'conn-offline');
-  b.lastChild.textContent = isOnline ? 'ONLINE • Firebase' : 'OFFLINE • Local';
-  document.getElementById('hudPingDot').textContent = isOnline ? '● Online' : '● Local';
-  document.getElementById('hudPingDot').style.color = isOnline ? '#6bff7c' : '#ffe46b';
+  b.className = 'conn-badge ' + (online ? 'conn-online' : 'conn-offline');
+  b.lastChild.textContent = backendToken ? 'ACCOUNT • C++ API' : (isOnline ? 'ONLINE • Firebase' : 'OFFLINE • Local');
+  document.getElementById('hudPingDot').textContent = backendToken ? '● API Connected' : (isOnline ? '● Online' : '● Local');
+  document.getElementById('hudPingDot').style.color = online ? '#6bff7c' : '#ffe46b';
 }
 
 // =========================================================================
@@ -2076,9 +2239,19 @@ function renderWorldCards() {
   presets.forEach(([w, cls, sub]) => {
     const c = document.createElement('div'); c.className = `gt-btn ${cls} world-card`;
     c.innerHTML = `<div style="font-size:14px;">${w}</div><div style="font-size:10px;opacity:0.9;">${sub}</div>`;
-    c.addEventListener('click', () => { AudioFX.unlock(); loadWorld(w); showScreen('play'); renderInventory(); });
+    c.addEventListener('click', () => { AudioFX.unlock(); enterWorldByName(w); });
     g.appendChild(c);
   });
+  if (backendToken) {
+    backendWorlds.forEach(entry => {
+      const c=document.createElement('div'); c.className='gt-btn gt-btn-blue world-card';
+      c.innerHTML='<div style="font-size:14px;"></div><div style="font-size:10px;opacity:.9;"></div>';
+      c.children[0].textContent=entry.name;
+      c.children[1].textContent='SERVER • '+entry.players+'/'+entry.maxPlayers+' players';
+      c.addEventListener('click',()=>{AudioFX.unlock();enterWorldByName(entry.name,entry.id);});
+      g.appendChild(c);
+    });
+  }
 }
 
 function openStoreModal(activeTab='LOCKS') {
@@ -2231,30 +2404,197 @@ function openGuideModal() {
   });
 }
 
+async function backendRequest(path, method='GET', body=null) {
+  if (!backendBaseUrl) throw new Error('Masukkan alamat server backend terlebih dahulu.');
+  const headers = {};
+  if (body !== null) headers['Content-Type'] = 'application/json';
+  if (backendToken) headers.Authorization = 'Bearer ' + backendToken;
+  const response = await fetch(backendBaseUrl.replace(/\\/$/, '') + path, {
+    method, headers, body: body === null ? undefined : JSON.stringify(body), cache:'no-store'
+  });
+  const raw = await response.text();
+  let data = {};
+  try { data = raw ? JSON.parse(raw) : {}; } catch (_) {}
+  if (!response.ok) throw new Error(data.error || ('HTTP ' + response.status));
+  return data;
+}
+function backendApplyLock(lockData) {
+  if (!world || !backendToken) return;
+  if (!lockData) { world.lock = null; updateHUD(); saveLocal(); return; }
+  const accessList = {};
+  (lockData.accessList || []).forEach(entry => { accessList[entry.playerId] = true; });
+  world.lock = {
+    type:'world_lock', ownerUid:lockData.ownerId, ownerName:lockData.ownerName,
+    x:lockData.x, y:lockData.y, accessList,
+    publicWorld:!!lockData.public, permanentLock:!!lockData.permanent,
+    disableDrop:false, backendManaged:true
+  };
+  if (world.tiles[lockData.y] && world.tiles[lockData.y][lockData.x] !== 'world_lock') {
+    world.tiles[lockData.y][lockData.x] = 'world_lock';
+  }
+  updateHUD(); saveLocal();
+}
+function backendSend(type, payload={}, requestId='') {
+  if (!backendSocket || backendSocket.readyState !== WebSocket.OPEN) return false;
+  backendSocket.send(JSON.stringify({version:1,type,requestId:requestId || ('gw-'+Date.now()),payload}));
+  return true;
+}
+function backendHandleSocketMessage(message) {
+  const payload = message.payload || {};
+  if (message.type === 'session.ready') {
+    backendSend('world.join',{worldId:backendCurrentWorldId});
+  } else if (message.type === 'world.joined') {
+    remotePlayers = {};
+    (payload.players || []).forEach(p => {
+      const pos=p.position || {x:world.doorX*T,y:world.doorY*T};
+      remotePlayers[p.accountId]={name:'Player '+String(p.accountId).slice(0,8),x:pos.x,y:pos.y,targetX:pos.x,targetY:pos.y,dir:1};
+    });
+    addChat('Realtime C++ aktif • '+Object.keys(remotePlayers).length+' pemain lain.', '#8dff95');
+  } else if (message.type === 'player.entered') {
+    const id=payload.accountId;
+    if(id && id!==backendAccountId) remotePlayers[id]={name:'Player '+String(id).slice(0,8),x:world.doorX*T,y:world.doorY*T,targetX:world.doorX*T,targetY:world.doorY*T,dir:1};
+  } else if (message.type === 'player.left') {
+    delete remotePlayers[payload.accountId];
+  } else if (message.type === 'player.moved') {
+    const id=payload.accountId, pos=payload.position;
+    if(id && id!==backendAccountId && pos) {
+      if(!remotePlayers[id]) remotePlayers[id]={name:'Player '+String(id).slice(0,8),x:pos.x,y:pos.y,targetX:pos.x,targetY:pos.y,dir:1};
+      else { remotePlayers[id].targetX=pos.x; remotePlayers[id].targetY=pos.y; }
+    }
+  } else if (message.type === 'error') {
+    const code=payload.code || 'server_error';
+    if(code==='invalid_or_expired_session') {
+      backendToken=''; backendAccountId=''; updateConnUI();
+      addChat('Session backend berakhir. Login kembali melalui Online Setup.', '#ff9d9d');
+      try { backendSocket?.close(); } catch (_) {}
+    } else if(code!=='movement_rate_limited') addChat('Realtime: '+code, '#ffb36b');
+  }
+}
+function backendStartRealtime() {
+  if (!backendToken || !backendCurrentWorldId || !backendBaseUrl) return;
+  try {
+    if (backendSocket) { try { backendSocket.close(); } catch (_) {} }
+    const url=new URL(backendBaseUrl);
+    url.protocol=url.protocol==='https:'?'wss:':'ws:';
+    url.pathname='/ws'; url.search=''; url.hash='';
+    const socket=new WebSocket(url.toString());
+    backendSocket=socket;
+    socket.onopen=()=>backendSend('session.authenticate',{token:backendToken});
+    socket.onmessage=event=>{
+      try { backendHandleSocketMessage(JSON.parse(event.data)); }
+      catch (_) { addChat('Pesan realtime server tidak valid.', '#ff9d9d'); }
+    };
+    socket.onerror=()=>addChat('Realtime C++ belum dapat tersambung. Periksa server WSS.', '#ff9d9d');
+    socket.onclose=()=>{
+      if(backendSocket===socket) { backendSocket=null; remotePlayers={}; }
+    };
+  } catch(error) { addChat('Realtime gagal: '+error.message,'#ff9d9d'); }
+}
+function backendStopRealtime() {
+  if(backendSocket) {
+    if(backendSocket.readyState===WebSocket.OPEN) backendSend('world.leave',{});
+    try { backendSocket.close(); } catch (_) {}
+    backendSocket=null;
+  }
+  remotePlayers={};
+}
+async function backendRefreshLock() {
+  if (!backendToken || !backendCurrentWorldId || !world) return;
+  const data = await backendRequest('/api/v1/worlds/' + encodeURIComponent(backendCurrentWorldId) + '/lock');
+  backendApplyLock(data.lock || null);
+}
+async function backendSaveLock() {
+  if (!backendToken || !backendCurrentWorldId || !world?.lock) return;
+  const lk = world.lock;
+  const data = await backendRequest('/api/v1/worlds/' + encodeURIComponent(backendCurrentWorldId) + '/lock','PUT',{
+    type:'world', x:lk.x, y:lk.y, public:!!lk.publicWorld, permanent:!!lk.permanentLock
+  });
+  backendApplyLock(data.lock);
+}
+async function backendRefreshWorlds() {
+  if (!backendToken) return [];
+  const data = await backendRequest('/api/v1/worlds');
+  backendWorlds = Array.isArray(data.worlds) ? data.worlds : [];
+  return backendWorlds;
+}
+async function enterWorldByName(rawName, knownId='') {
+  const name = (rawName || 'START').toUpperCase().replace(/[^A-Z0-9_]/g,'').slice(0,16) || 'START';
+  if (backendToken) {
+    try {
+      await backendRefreshWorlds();
+      let entry = backendWorlds.find(w => w.name.toUpperCase() === name);
+      if (knownId) entry = backendWorlds.find(w => w.id === knownId) || entry;
+      if (!entry) {
+        entry = await backendRequest('/api/v1/worlds','POST',{name});
+        addChat('World ' + name + ' dibuat di server.', '#8dff95');
+      } else {
+        await backendRequest('/api/v1/worlds/' + encodeURIComponent(entry.id) + '/join','POST');
+      }
+      backendCurrentWorldId = entry.worldId || entry.id;
+      if (!backendCurrentWorldId) throw new Error('Server tidak mengembalikan World ID.');
+      loadWorld(name);
+      await backendRefreshLock();
+      showScreen('play'); renderInventory();
+      addChat('Akun terhubung ke C++ backend. Data world masih tahap sinkronisasi.', '#8dff95');
+      return;
+    } catch (error) {
+      addChat('Server world gagal: ' + error.message, '#ff9d9d');
+      return;
+    }
+  }
+  loadWorld(name); showScreen('play'); renderInventory();
+}
+async function connectBackend(url, username, password, register=false) {
+  const normalized = url.trim().replace(/\\/$/, '');
+  let parsed;
+  try { parsed = new URL(normalized); } catch (_) { throw new Error('Alamat server tidak valid.'); }
+  const localHost = ['localhost','127.0.0.1','::1'].includes(parsed.hostname);
+  if (parsed.protocol !== 'https:' && !(localHost && parsed.protocol === 'http:')) {
+    throw new Error('Server publik wajib memakai HTTPS.');
+  }
+  backendBaseUrl = normalized;
+  const health = await backendRequest('/health');
+  if (health.status !== 'ok') throw new Error('Backend tidak sehat.');
+  const session = await backendRequest(register?'/api/v1/auth/register':'/api/v1/auth/login','POST',{username,password});
+  backendToken = session.token;
+  backendAccountId = session.accountId;
+  localStorage.setItem(BACKEND_URL_KEY, backendBaseUrl);
+  const playerData = await backendRequest('/api/v1/player/me');
+  profile.name = playerData.displayName || playerData.username || username;
+  document.getElementById('playerNameInput').value = profile.name;
+  await backendRefreshWorlds();
+  updateConnUI(); saveLocal();
+  addChat('Berhasil masuk ke GROW WORLD C++ API sebagai ' + profile.name, '#8dff95');
+}
 function openOnlineSetupModal() {
-  openModal('🌐 Online Setup & Firebase Rules', (body) => {
-    const info = document.createElement('div'); info.style.cssText='font-size:11px;color:#cceeff;line-height:1.4;';
-    info.textContent = 'Paste your Firebase Web App config JSON to enable real-time RTDB multiplayer. Pure client + RTDB Rules protect locks, Bedrock, Main Door & chat; gem/inventory anti-cheat requires Cloud Functions.';
+  openModal('🌐 GROW WORLD Server Login', (body) => {
+    const info = document.createElement('p'); info.className='gt-text-sm';
+    info.textContent = 'Hubungkan akun ke backend C++ GROW WORLD. Session hanya disimpan di memori halaman; password tidak disimpan. Server publik harus memakai HTTPS.';
     body.appendChild(info);
-    const ta = document.createElement('textarea'); ta.className='gt-input'; ta.rows=4;
-    ta.placeholder='{"apiKey":"...","authDomain":"...","databaseURL":"https://...firebaseio.com","projectId":"..."}';
-    ta.value = localStorage.getItem(CFG_KEY) || '';
-    body.appendChild(ta);
-    const btnRow = document.createElement('div'); btnRow.style.cssText='display:flex;gap:6px;flex-wrap:wrap;';
-    const conn = document.createElement('button'); conn.className='gt-btn gt-btn-green'; conn.textContent='Connect Online';
-    conn.onclick = async () => {
-      try { const cfg = JSON.parse(ta.value); await connectFirebase(cfg); closeModal(); }
-      catch (_) { addChat('Invalid Firebase JSON config!', '#ff7a7a'); }
+    const url = document.createElement('input'); url.className='gt-input'; url.placeholder='https://server-domain.example'; url.value=backendBaseUrl;
+    url.autocomplete='url'; url.style.width='100%';
+    const username = document.createElement('input'); username.className='gt-input'; username.placeholder='GrowID (3–20 karakter)'; username.maxLength=20; username.autocomplete='username'; username.style.width='100%';
+    const password = document.createElement('input'); password.className='gt-input'; password.placeholder='Password (minimal 12 karakter)'; password.type='password'; password.autocomplete='current-password'; password.style.width='100%';
+    const status = document.createElement('div'); status.className='gt-text-sm'; status.style.cssText='color:#b9e8ff;font-size:11px;min-height:28px;';
+    const row = document.createElement('div'); row.style.cssText='display:flex;gap:7px;flex-wrap:wrap;';
+    const login = document.createElement('button'); login.className='gt-btn gt-btn-green'; login.textContent='LOGIN';
+    const register = document.createElement('button'); register.className='gt-btn gt-btn-blue'; register.textContent='REGISTER';
+    const logout = document.createElement('button'); logout.className='gt-btn gt-btn-red'; logout.textContent='LOGOUT';
+    const run = async isRegister => {
+      login.disabled=register.disabled=true; status.textContent='Menghubungkan ke server...';
+      try { await connectBackend(url.value,username.value.trim(),password.value,isRegister); status.textContent='Terhubung. World server berhasil dimuat.'; closeModal(); }
+      catch (error) { status.textContent=error.message; }
+      finally { login.disabled=register.disabled=false; }
     };
-    const copyR = document.createElement('button'); copyR.className='gt-btn gt-btn-gold'; copyR.textContent='Copy Firebase Rules';
-    copyR.onclick = () => {
-      const tmp = document.createElement('textarea'); tmp.value = DB_RULES_JSON; document.body.appendChild(tmp);
-      tmp.select(); document.execCommand('copy'); tmp.remove();
-      addChat('Copied database.rules.json to clipboard!', '#8dff95');
+    login.onclick=()=>run(false); register.onclick=()=>run(true);
+    logout.onclick=async()=>{
+      try { if(backendToken) await backendRequest('/api/v1/auth/logout','POST'); } catch (_) {}
+      backendStopRealtime(); backendToken=''; backendAccountId=''; backendCurrentWorldId=''; backendWorlds=[]; updateConnUI();
+      status.textContent='Session lokal halaman ini sudah diputus.';
     };
-    btnRow.append(conn, copyR); body.appendChild(btnRow);
-    const pre = document.createElement('pre'); pre.className='rules-pre'; pre.textContent = DB_RULES_JSON;
-    body.appendChild(pre);
+    row.append(login,register,logout);
+    body.append(url,username,password,row,status);
+    if(backendToken) status.textContent='Session aktif: '+profile.name+' • '+backendAccountId;
   });
 }
 
@@ -2465,23 +2805,130 @@ function handleWrench(tx, ty) {
     const lk = world.lock && world.lock.x===tx && world.lock.y===ty ? world.lock : world.areaLocks?.[world.tileLockOwner?.[key]];
     const isOwn = lk && lk.ownerUid === getEffectiveUid();
     openModal(`🔒 ${ITEMS[id].name}`, (body) => {
-      body.innerHTML = `<div class="gt-text-sm">Owner: <span style="color:#ffe26a;">${lk?.ownerName||'Unknown'}</span></div>
-        <div style="font-size:12px;color:#b8e6ff;">Permanent Lock: ${lk?.permanentLock?'ON (Cannot remove!)':'OFF'}</div>`;
+      const capacity = ({small_lock:'10 tiles',big_lock:'48 tiles',huge_lock:'200 tiles',world_lock:'Entire world',diamond_lock:'Currency lock',blue_gem_lock:'Currency lock'})[id] || 'Protected area';
+      const panel = document.createElement('section'); panel.className = 'lock-management-panel';
+      const heading = document.createElement('div'); heading.className = 'lock-panel-heading';
+      heading.innerHTML = '<span class="lock-panel-icon">🔐</span><span><strong>LOCK CONTROL</strong><small>GROW WORLD protection system</small></span>';
+      const owner = document.createElement('div'); owner.className = 'lock-info-row';
+      owner.innerHTML = '<span>OWNER</span><strong></strong>'; owner.querySelector('strong').textContent = lk?.ownerName || 'Unknown';
+      const scope = document.createElement('div'); scope.className = 'lock-info-row';
+      scope.innerHTML = '<span>PROTECTION</span><strong></strong>'; scope.querySelector('strong').textContent = capacity;
+      const status = document.createElement('div'); status.className = 'lock-status ' + (lk?.publicWorld ? 'is-public' : 'is-private');
+      status.textContent = lk?.publicWorld ? '● PUBLIC ACCESS' : '● PRIVATE ACCESS';
+      const permanent = document.createElement('div'); permanent.className = 'lock-permanent-note';
+      permanent.textContent = lk?.permanentLock ? 'PERMANENT MODE ENABLED · This lock cannot be picked up.' : 'Permanent mode is disabled.';
+      const hint = document.createElement('p'); hint.className = 'lock-help-text';
+      hint.textContent = isOwn ? 'Manage who can enter and build in this protected space.' : 'Only the owner can change this lock. Your access follows the owner’s world settings.';
+      panel.append(heading, owner, scope, status, permanent, hint);
+      body.appendChild(panel);
+      if (isOwn) {
+        const access = document.createElement('section'); access.className = 'lock-access-panel';
+        const accessTitle = document.createElement('div'); accessTitle.className = 'lock-access-title';
+        accessTitle.textContent = 'PLAYER ACCESS';
+        const accessHint = document.createElement('p'); accessHint.className = 'lock-help-text';
+        accessHint.textContent = 'Add a player UID to grant build access, or remove an existing entry.';
+        const accessList = document.createElement('div'); accessList.className = 'lock-access-list';
+        const renderAccess = () => {
+          accessList.replaceChildren();
+          const entries = Object.entries(lk.accessList || {});
+          if (!entries.length) {
+            const empty = document.createElement('div'); empty.className = 'lock-access-empty'; empty.textContent = 'No players have extra access.';
+            accessList.appendChild(empty);
+          }
+          entries.forEach(([uid, allowed]) => {
+            if (!allowed) return;
+            const item = document.createElement('div'); item.className = 'lock-access-item';
+            const label = document.createElement('span'); label.textContent = uid === getEffectiveUid() ? uid + ' (You)' : uid;
+            const remove = document.createElement('button'); remove.className = 'gt-btn gt-btn-red'; remove.textContent = 'Remove'; remove.style.cssText = 'padding:4px 8px;font-size:10px;';
+            remove.onclick = async () => {
+              if (backendToken && backendCurrentWorldId) {
+                try {
+                  const result = await backendRequest('/api/v1/worlds/' + encodeURIComponent(backendCurrentWorldId) + '/lock/access/' + encodeURIComponent(uid),'DELETE');
+                  backendApplyLock(result.lock); Object.assign(lk, world.lock); world.lock=lk;
+                  addChat('Akses pemain dicabut dari server.', '#ffd27a');
+                } catch (error) { addChat('Gagal mencabut akses: ' + error.message, '#ff9d9d'); return; }
+              } else {
+                delete lk.accessList[uid]; saveLocal();
+                addChat('Player access removed on this device.', '#ffd27a');
+              }
+              renderAccess(); updateHUD();
+            };
+            item.append(label, remove); accessList.appendChild(item);
+          });
+        };
+        const uidRow = document.createElement('div'); uidRow.className = 'lock-access-add';
+        const uidInput = document.createElement('input'); uidInput.className = 'gt-input'; uidInput.placeholder = backendToken ? 'Account ID (UUID)' : 'Player UID'; uidInput.maxLength = 128; uidInput.autocomplete = 'off';
+        const addAccess = document.createElement('button'); addAccess.className = 'gt-btn gt-btn-green'; addAccess.textContent = 'Add';
+        addAccess.onclick = async () => {
+          const targetUid = uidInput.value.trim();
+          if (!targetUid || targetUid.length > 128) { uidInput.focus(); return; }
+          if (targetUid === lk.ownerUid) { addChat('Owner already has full access.', '#ffd27a'); return; }
+          if (backendToken && backendCurrentWorldId) {
+            if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(targetUid)) {
+              addChat('Masukkan Account ID UUID pemain dari backend.', '#ff9d9d'); return;
+            }
+            try {
+              const result = await backendRequest('/api/v1/worlds/' + encodeURIComponent(backendCurrentWorldId) + '/lock/access','POST',{playerId:targetUid});
+              backendApplyLock(result.lock); Object.assign(lk, world.lock); world.lock=lk;
+              addChat('Akses pemain tersimpan di server.', '#8dff95');
+            } catch (error) { addChat('Gagal memberi akses: ' + error.message, '#ff9d9d'); return; }
+          } else {
+            lk.accessList = lk.accessList || {}; lk.accessList[targetUid] = true; saveLocal();
+            addChat('Player access added on this device.', '#8dff95');
+          }
+          uidInput.value=''; renderAccess(); updateHUD();
+        };
+        uidInput.addEventListener('keydown', e => { if (e.key === 'Enter') addAccess.click(); });
+        uidRow.append(uidInput, addAccess);
+        access.append(accessTitle, accessHint, uidRow, accessList);
+        const online = Object.entries(remotePlayers || {});
+        if (online.length) {
+          const onlineTitle = document.createElement('div'); onlineTitle.className = 'lock-access-online-title'; onlineTitle.textContent = 'ONLINE PLAYERS';
+          access.appendChild(onlineTitle);
+          online.forEach(([uid, rp]) => {
+            const grant = document.createElement('button'); grant.className = 'gt-btn gt-btn-blue'; grant.style.cssText = 'margin:3px;padding:5px 8px;font-size:10px;';
+            grant.textContent = '+ ' + (rp.name || 'Player') + ' (grant access)';
+            grant.onclick = async () => {
+              if (backendToken) { addChat('Gunakan Account ID UUID dari akun backend, bukan Firebase UID.', '#ffd27a'); return; }
+              lk.accessList = lk.accessList || {}; lk.accessList[uid] = true; saveLocal(); renderAccess(); updateHUD();
+            };
+            access.appendChild(grant);
+          });
+        }
+        body.appendChild(access); renderAccess();
+      }
       if (isOwn && !lk.permanentLock) {
+        const actions = document.createElement('div'); actions.className = 'lock-action-grid';
         const pub = document.createElement('button'); pub.className='gt-btn gt-btn-blue';
-        pub.textContent = lk.publicWorld ? 'Set Private' : 'Set Public';
-        pub.onclick = () => { lk.publicWorld = !lk.publicWorld; saveLocal(); updateHUD(); closeModal(); };
+        pub.textContent = lk.publicWorld ? '🔒 Set Private' : '🌐 Set Public';
+        pub.onclick = async () => {
+          const next = !lk.publicWorld;
+          if (backendToken && backendCurrentWorldId) {
+            try { lk.publicWorld=next; await backendSaveLock(); }
+            catch (error) { lk.publicWorld=!next; addChat('Gagal mengubah lock: '+error.message,'#ff9d9d'); return; }
+          } else { lk.publicWorld=next; saveLocal(); }
+          updateHUD(); closeModal();
+        };
         const perm = document.createElement('button'); perm.className='gt-btn gt-btn-gold';
-        perm.textContent = 'Enable Permanent Lock Mode';
-        perm.onclick = () => { lk.permanentLock = true; saveLocal(); closeModal(); addChat('Permanent Lock enabled!', '#ffe26a'); };
-        const pick = document.createElement('button'); pick.className='gt-btn gt-btn-red';
-        pick.textContent = 'Pick Up Lock';
+        perm.textContent = '⭐ Enable Permanent Mode';
+        perm.onclick = async () => {
+          if (backendToken && backendCurrentWorldId) {
+            try { lk.permanentLock=true; await backendSaveLock(); }
+            catch (error) { lk.permanentLock=false; addChat('Gagal mengaktifkan permanent mode: '+error.message,'#ff9d9d'); return; }
+          } else { lk.permanentLock=true; saveLocal(); }
+          closeModal(); addChat('Permanent Lock enabled!', '#ffe26a');
+        };
+        const pick = document.createElement('button'); pick.className='gt-btn gt-btn-red lock-pickup';
+        pick.textContent = '↥ Pick Up Lock';
         pick.onclick = () => {
           world.tiles[ty][tx] = null;
           if (WORLD_LOCK_TYPES.has(id)) world.lock = null;
           addItem(id, 1); AudioFX.break(); updateHUD(); saveLocal(); closeModal();
         };
-        body.append(pub, perm, pick);
+        if (backendToken && lk.backendManaged) pick.disabled=true;
+        actions.append(pub, perm);
+        if (!(backendToken && lk.backendManaged)) actions.appendChild(pick);
+        body.appendChild(actions);
       }
     });
   } else if (id === 'sign' || id === 'board') {
@@ -2604,7 +3051,14 @@ function interactTile(tx, ty) {
       world.tiles[ty][tx] = held.id;
       world.lock = { type:held.id, ownerUid:getEffectiveUid(), ownerName:profile.name, x:tx, y:ty, accessList:{}, publicWorld:false, disableDrop:false, permanentLock:false };
       addItem(held.id,-1); AudioFX.lock(); updateHUD();
-      addChat(`World Locked by ${profile.name}!`, '#ffe26a'); saveLocal(); return;
+      addChat(`World Locked by ${profile.name}!`, '#ffe26a'); saveLocal();
+      if (backendToken && backendCurrentWorldId) {
+        backendSaveLock().catch(error => {
+          world.tiles[ty][tx]=null; world.lock=null; addItem(held.id,1); saveLocal(); updateHUD();
+          addChat('Server menolak pembuatan lock: '+error.message,'#ff9d9d');
+        });
+      }
+      return;
     }
     world.tiles[ty][tx] = held.id; addItem(held.id,-1); AudioFX.place();
     pushTileOnline(tx,ty,{fg:held.id,bg:world.bg[ty][tx]}); saveLocal();
@@ -2717,7 +3171,22 @@ function update(dt) {
   for (let i=floatTexts.length-1;i>=0;i--) { const f=floatTexts[i]; f.life-=dt; f.y-=28*dt; if(f.life<=0) floatTexts.splice(i,1); }
   const now=performance.now(); for (const k in damageMap) if (now-damageMap[k].last>4000) delete damageMap[k];
 
-  // Throttled 10Hz online position sync
+  // Smooth remote avatars and throttle network traffic.
+  Object.values(remotePlayers).forEach(rp => {
+    if (Number.isFinite(rp.targetX)) rp.x += (rp.targetX-rp.x)*Math.min(1,dt*14);
+    if (Number.isFinite(rp.targetY)) rp.y += (rp.targetY-rp.y)*Math.min(1,dt*14);
+  });
+  if (backendSocket && backendSocket.readyState===WebSocket.OPEN) {
+    if (now-backendLastMove>100) {
+      backendLastMove=now;
+      backendSend('player.move',{x:Math.round(player.x),y:Math.round(player.y)});
+    }
+    if (now-backendLastPing>15000) {
+      backendLastPing=now;
+      backendSend('player.ping',{});
+    }
+  }
+  // Legacy Firebase adapter remains available only when explicitly configured.
   if (isOnline && fb && now-lastNetSend>95) {
     lastNetSend=now;
     fb.mods.set(fb.mods.ref(fb.db, `worlds/${world.name}/players/${fb.uid}`), {
@@ -2962,7 +3431,7 @@ document.getElementById('btnWrench').addEventListener('click',()=>{ selectedHotb
 // Button Wiring
 document.getElementById('btnPlay').onclick = () => { AudioFX.unlock(); profile.name = document.getElementById('playerNameInput').value.trim()||'AlpinnDev'; saveLocal(); renderWorldCards(); showScreen('worldselect'); };
 document.getElementById('btnWorldBack').onclick = () => showScreen('title');
-document.getElementById('btnEnterWorld').onclick = () => { AudioFX.unlock(); loadWorld(document.getElementById('worldNameInput').value); showScreen('play'); renderInventory(); };
+document.getElementById('btnEnterWorld').onclick = () => { AudioFX.unlock(); enterWorldByName(document.getElementById('worldNameInput').value); };
 document.getElementById('btnTitleOnline').onclick = openOnlineSetupModal;
 document.getElementById('btnTitleMute').onclick = e => { AudioFX.enabled=!AudioFX.enabled; e.target.textContent=AudioFX.enabled?'🔊':'🔇'; };
 document.getElementById('btnTitleStore').onclick = () => openStoreModal();
@@ -2990,6 +3459,7 @@ window.addEventListener('load', async () => {
   const savedCfg = localStorage.getItem(CFG_KEY);
   if (DEFAULT_FIREBASE_CONFIG) connectFirebase(DEFAULT_FIREBASE_CONFIG);
   else if (savedCfg) { try { connectFirebase(JSON.parse(savedCfg)); } catch (_) {} }
+  if (backendBaseUrl) addChat('C++ backend URL tersimpan. Login melalui Online Setup untuk membuat session.', '#b9e8ff');
   requestAnimationFrame(loop);
 });
 </script>
