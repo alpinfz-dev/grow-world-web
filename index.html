@@ -1013,6 +1013,118 @@ const WORLD_LOCK_TYPES = new Set(['world_lock','diamond_lock','blue_gem_lock']);
 const AREA_LOCK_MAX = { small_lock: 10, big_lock: 48, huge_lock: 200 };
 
 const ITEMS = {};
+// Imported reference metadata is kept separate from gameplay ITEMS to protect
+// existing world tiles, inventory IDs, and save compatibility.
+const EXTENDED_ITEM_DB = new Map();
+let ITEM_DB_STATE = { loaded: false, count: 0, error: '' };
+
+async function loadExtendedItemDatabase() {
+  try {
+    if (typeof DecompressionStream !== 'function') throw new Error('This browser does not support gzip decompression.');
+    const response = await fetch('./data/grow-world-item-database.json.gz', { cache: 'no-store' });
+    if (!response.ok) throw new Error('Database file not found (' + response.status + ').');
+    const compressed = await response.arrayBuffer();
+    const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'));
+    const rows = JSON.parse(await new Response(stream).text());
+    if (!Array.isArray(rows)) throw new Error('Invalid item database format.');
+    for (const row of rows) {
+      if (!row || !Number.isInteger(Number(row.id)) || typeof row.name !== 'string') continue;
+      const id = Number(row.id);
+      if (!EXTENDED_ITEM_DB.has(id)) EXTENDED_ITEM_DB.set(id, row);
+    }
+    ITEM_DB_STATE = { loaded: true, count: EXTENDED_ITEM_DB.size, error: '' };
+  } catch (error) {
+    ITEM_DB_STATE = { loaded: false, count: 0, error: String(error && error.message || error) };
+    console.info('[GROW WORLD] Imported item database not loaded:', ITEM_DB_STATE.error);
+  }
+}
+
+function openImportedItemDatabase() {
+  openModal('🗃 Imported Item Database', body => {
+    const intro = document.createElement('div');
+    intro.className = 'gt-text-sm';
+    intro.style.cssText = 'font-size:11px;color:#d8efff;line-height:1.5;';
+    intro.textContent = ITEM_DB_STATE.loaded
+      ? 'Reference-only metadata database. These records do not replace game items, alter saves, or import third-party textures.'
+      : 'The metadata loader is ready, but the compressed database file has not been installed in the repository yet.';
+    body.appendChild(intro);
+
+    const status = document.createElement('div');
+    status.className = 'gt-panel';
+    status.style.cssText = 'padding:9px;font-size:11px;color:#ffe36b;';
+    status.textContent = ITEM_DB_STATE.loaded
+      ? ITEM_DB_STATE.count.toLocaleString() + ' reference items loaded.'
+      : 'Expected file: data/grow-world-item-database.json.gz';
+    body.appendChild(status);
+
+    const search = document.createElement('input');
+    search.className = 'gt-input';
+    search.placeholder = 'Search item name or numeric ID...';
+    search.autocomplete = 'off';
+    search.style.cssText = 'width:100%;padding:9px;font-size:13px;';
+    body.appendChild(search);
+
+    const detail = document.createElement('div');
+    detail.className = 'gt-panel';
+    detail.style.cssText = 'padding:10px;font-size:11px;line-height:1.55;color:#e6f5ff;white-space:pre-wrap;';
+    detail.textContent = 'Select a reference item to inspect its metadata.';
+    body.appendChild(detail);
+
+    const count = document.createElement('div');
+    count.className = 'gt-text-sm';
+    count.style.cssText = 'font-size:11px;color:#cceeff;';
+    body.appendChild(count);
+
+    const list = document.createElement('div');
+    list.style.cssText = 'display:flex;flex-direction:column;gap:5px;max-height:34vh;overflow:auto;';
+    body.appendChild(list);
+
+    const render = () => {
+      const q = search.value.trim().toLowerCase();
+      const all = Array.from(EXTENDED_ITEM_DB.values());
+      const filtered = q
+        ? all.filter(item => item.name.toLowerCase().includes(q) || String(item.id) === q)
+        : all;
+      const shown = filtered.slice(0, 100);
+      count.textContent = 'Showing ' + shown.length.toLocaleString() + ' of ' + filtered.length.toLocaleString() + ' matches (' + all.length.toLocaleString() + ' total).';
+      list.replaceChildren();
+      for (const item of shown) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'gt-btn gt-btn-blue';
+        button.style.cssText = 'width:100%;justify-content:space-between;text-align:left;padding:7px 9px;font-size:11px;';
+        const label = document.createElement('span');
+        label.textContent = item.name;
+        const meta = document.createElement('span');
+        meta.textContent = '#' + item.id + ' · type ' + item.type;
+        meta.style.cssText = 'font-size:10px;opacity:.8;white-space:nowrap;';
+        button.append(label, meta);
+        button.addEventListener('click', () => {
+          detail.textContent = [
+            item.name + '  (source ID ' + item.id + ')',
+            'Type: ' + item.type + ' · Material: ' + item.material,
+            'Rarity: ' + item.rarity + ' · Max hold: ' + item.max_hold,
+            'Hardness: ' + item.hardness + ' · Regen: ' + item.regen_time,
+            'Seed base/over: ' + item.seed_base + ' / ' + item.seed_over,
+            'Tree base/over: ' + item.tree_base + ' / ' + item.tree_over,
+            'Texture reference: ' + (item.file_name || 'none') + ' @ (' + item.tex_x + ', ' + item.tex_y + ')',
+            'Description: ' + (item.item_description || 'No description')
+          ].join('\n');
+        });
+        list.appendChild(button);
+      }
+      if (!shown.length) {
+        const empty = document.createElement('div');
+        empty.textContent = ITEM_DB_STATE.loaded ? 'No matching reference items.' : 'Database is not installed yet.';
+        empty.style.cssText = 'padding:12px;text-align:center;color:#cceeff;font-size:11px;';
+        list.appendChild(empty);
+      }
+    };
+    search.addEventListener('input', render);
+    render();
+  });
+}
+
 function reg(id, name, cat, type, extra = {}) {
   ITEMS[id] = { id, name, cat, type, solid: type === 'block' || type === 'lock', hits: 3, gem: 1, grow: 10, c1: '#888', c2: '#bbb', desc: name, ...extra };
 }
@@ -2122,6 +2234,12 @@ function openGrowtoolsHub() {
     local.textContent = '📦 Open GROW WORLD Item Catalog';
     local.addEventListener('click', openGrowtoolsItemCatalog);
     body.appendChild(local);
+    const imported = document.createElement('button');
+    imported.type = 'button'; imported.className = 'gt-btn gt-btn-blue';
+    imported.style.cssText = 'width:100%;padding:10px;font-size:13px;';
+    imported.textContent = '🗃 Open Imported Item Database (' + (ITEM_DB_STATE.loaded ? ITEM_DB_STATE.count.toLocaleString() : 'not installed') + ')';
+    imported.addEventListener('click', openImportedItemDatabase);
+    body.appendChild(imported);
     const grid = document.createElement('div');
     grid.style.cssText = 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;';
     tools.forEach(([title,description,slug]) => {
@@ -2730,7 +2848,8 @@ document.getElementById('btnInvAction').onclick = () => { const it=ITEMS[selecte
 document.getElementById('btnInvTrash').onclick = () => { if(selectedDetailId!=='fist'&&selectedDetailId!=='wrench'){ addItem(selectedDetailId,-1); saveLocal(); } };
 
 // Boot
-window.addEventListener('load', () => {
+window.addEventListener('load', async () => {
+  await loadExtendedItemDatabase();
   resize(); buildSprites(); loadLocal(); loadWorld('START'); updateHUD(); renderInventory(); updateConnUI();
   const savedCfg = localStorage.getItem(CFG_KEY);
   if (DEFAULT_FIREBASE_CONFIG) connectFirebase(DEFAULT_FIREBASE_CONFIG);
