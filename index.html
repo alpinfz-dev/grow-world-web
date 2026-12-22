@@ -1,199 +1,2202 @@
 <!DOCTYPE html>
 <html lang="en">
-	<head>
-		<meta charset="utf-8">
-		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
-		<title>GROW WORLD</title>
-		<style>
-html, body, #canvas {
-	margin: 0;
-	padding: 0;
-	border: 0;
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>GROW WORLD — 2D Pixel Sandbox</title>
+<style>
+  /* ===== CORE RESET & FULLSCREEN VIEWPORT ===== */
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html, body {
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: #1a4b75;
+    font-family: 'Trebuchet MS', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    color: #fff;
+    touch-action: manipulation;
+  }
+  input, textarea, select {
+    user-select: text;
+    -webkit-user-select: text;
+    font-family: inherit;
+  }
+  canvas#gameCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    touch-action: none;
+    z-index: 1;
+  }
+
+  /* ===== CLASSIC GROWTOPIA BEVELED SKY-BLUE UI ===== */
+  .gt-text {
+    color: #fff;
+    font-weight: 800;
+    text-shadow: 2px 2px 0 #10304c, -1px -1px 0 #10304c, 1px -1px 0 #10304c, -1px 1px 0 #10304c;
+  }
+  .gt-text-sm {
+    color: #fff;
+    font-weight: 700;
+    text-shadow: 1.5px 1.5px 0 #10304c;
+  }
+  .tabular { font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  .gt-panel {
+    background: linear-gradient(180deg, rgba(44, 128, 194, 0.92) 0%, rgba(28, 92, 146, 0.92) 100%);
+    border: 3px solid #10304c;
+    box-shadow:
+      inset 0 0 0 2px #80d4ff,
+      inset 0 10px 18px rgba(180, 232, 255, 0.16),
+      0 6px 18px rgba(0, 0, 0, 0.48);
+    border-radius: 10px;
+  }
+  .gt-pill {
+    background: linear-gradient(180deg, rgba(36, 112, 174, 0.92) 0%, rgba(20, 70, 116, 0.94) 100%);
+    border: 2.5px solid #10304c;
+    box-shadow:
+      inset 0 0 0 1.5px #80d4ff,
+      inset 0 6px 10px rgba(255,255,255,0.14),
+      0 3px 8px rgba(0,0,0,0.38);
+    border-radius: 9px;
+  }
+  .gt-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 7px 13px;
+    border-radius: 8px;
+    border: 2.5px solid #10304c;
+    font-weight: 800;
+    color: #fff;
+    text-shadow: 1.5px 1.5px 0 #10304c;
+    cursor: pointer;
+    transition: transform 0.07s ease, filter 0.1s ease;
+    box-shadow:
+      inset 0 2px 0 rgba(255,255,255,0.48),
+      inset 0 -3px 0 rgba(0,0,0,0.28),
+      0 3px 0 #10304c;
+    touch-action: manipulation;
+  }
+  .gt-btn:active {
+    transform: translateY(2px);
+    box-shadow:
+      inset 0 2px 0 rgba(255,255,255,0.35),
+      inset 0 -1px 0 rgba(0,0,0,0.25),
+      0 1px 0 #10304c;
+  }
+  .gt-btn:hover { filter: brightness(1.07); }
+  .gt-btn-green { background: linear-gradient(180deg, #5ce04a 0%, #3aa82c 55%, #2b8520 100%); }
+  .gt-btn-blue  { background: linear-gradient(180deg, #54bef7 0%, #2d87c4 55%, #1f6499 100%); }
+  .gt-btn-gold  { background: linear-gradient(180deg, #ffd854 0%, #e6a222 55%, #bd7710 100%); }
+  .gt-btn-red   { background: linear-gradient(180deg, #f55b5b 0%, #cf3030 55%, #9e1f1f 100%); }
+  .gt-btn-purple{ background: linear-gradient(180deg, #ae75ff 0%, #7a3fd6 55%, #5a26ab 100%); }
+  .gt-input {
+    background: rgba(9, 28, 46, 0.88);
+    border: 2.5px solid #10304c;
+    box-shadow: inset 0 0 0 1.5px #5bb8eb, inset 0 2px 6px rgba(0,0,0,0.5);
+    border-radius: 7px;
+    padding: 7px 10px;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    outline: none;
+    width: 100%;
+  }
+  .gt-input:focus {
+    box-shadow: inset 0 0 0 2px #ffd233, inset 0 2px 6px rgba(0,0,0,0.5);
+  }
+  .hidden { display: none !important; }
+
+  /* ===== OVERLAY SCREENS ===== */
+  .screen-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    pointer-events: auto;
+  }
+  .title-banner {
+    text-align: center;
+    margin-bottom: 10px;
+    animation: titleFloat 3s ease-in-out infinite;
+  }
+  @keyframes titleFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-5px); }
+  }
+  .title-word {
+    font-size: clamp(38px, 8vw, 72px);
+    font-weight: 900;
+    letter-spacing: 3px;
+    line-height: 0.96;
+    display: inline-block;
+    background: linear-gradient(180deg, #fff9a6 0%, #ffd233 34%, #5ce04a 70%, #2a8f1f 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-stroke: 3px #10304c;
+    filter: drop-shadow(0 5px 0 #0a1f33) drop-shadow(0 8px 16px rgba(0,0,0,0.38));
+  }
+  .title-sub {
+    font-size: 12px;
+    letter-spacing: 1.4px;
+    text-transform: uppercase;
+    color: #dff5ff;
+    margin-top: 3px;
+  }
+  .conn-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    border: 2px solid #10304c;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.4);
+  }
+  .conn-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    border: 1px solid #10304c;
+  }
+  .conn-offline { background: #c98614; }
+  .conn-offline .conn-dot { background: #ffe46b; }
+  .conn-online { background: #268c20; }
+  .conn-online .conn-dot { background: #6bff7c; }
+
+  /* ===== WORLD ENTRY BANNER & WHITE FLASH ===== */
+  #entryBanner {
+    position: fixed;
+    top: 64px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 45;
+    padding: 8px 18px;
+    font-size: 14px;
+    text-align: center;
+    pointer-events: none;
+    transition: opacity 0.4s ease, transform 0.4s ease;
+  }
+  #whiteFlash {
+    position: fixed;
+    inset: 0;
+    background: #fff;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 90;
+    transition: opacity 0.12s ease;
+  }
+
+  /* ===== IN-GAME HUD ===== */
+  #hud { position: fixed; inset: 0; z-index: 20; pointer-events: none; }
+  #hud > * { pointer-events: auto; }
+
+  #hudTopLeft {
+    position: absolute; top: 8px; left: 8px;
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap; max-width: 34vw;
+  }
+  .player-pill {
+    display: flex; align-items: center; gap: 7px; padding: 4px 9px; font-size: 12px;
+  }
+  .gems-click {
+    display: inline-flex; align-items: center; gap: 5px;
+    cursor: pointer; background: rgba(9,28,46,0.65);
+    padding: 2px 7px; border-radius: 6px; border: 1.5px solid #80d4ff;
+  }
+  .gem-spin {
+    width: 12px; height: 12px; display: inline-block;
+    background: linear-gradient(135deg, #b8f9ff 0%, #2bc4ff 50%, #0b6ec7 100%);
+    transform: rotate(45deg); border: 1.5px solid #10304c;
+    animation: gemPulse 1.8s ease-in-out infinite;
+  }
+  @keyframes gemPulse { 0%,100%{transform:rotate(45deg) scale(1);} 50%{transform:rotate(45deg) scale(1.16);} }
+  .role-pill {
+    padding: 2px 6px; border-radius: 5px; font-size: 10px; font-weight: 900;
+    border: 1.5px solid #10304c; text-transform: uppercase;
+  }
+  .role-owner { background: #e09c14; color: #fff; }
+  .role-access { background: #36a82b; color: #fff; }
+  .role-visitor { background: #c93232; color: #fff; }
+  .role-public { background: #2d87c4; color: #fff; }
+
+  #hudTopCenter {
+    position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+    width: min(40vw, 410px); min-width: 170px;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+  }
+  #worldBanner {
+    padding: 3px 10px; font-size: 12px; white-space: nowrap; max-width: 100%;
+    overflow: hidden; text-overflow: ellipsis;
+  }
+  #chatWrap { width: 100%; }
+  #chatLogBox {
+    background: rgba(14, 42, 70, 0.78);
+    border: 2px solid #10304c; box-shadow: inset 0 0 0 1px #80d4ff;
+    border-radius: 7px; padding: 4px 7px; font-size: 11px; line-height: 1.28;
+    max-height: 48px; overflow-y: auto; cursor: pointer;
+    transition: max-height 0.18s ease;
+  }
+  #chatLogBox.expanded { max-height: 145px; }
+  .chat-line { text-shadow: 1px 1px 0 #091826; word-break: break-word; }
+  #chatBarRow { display: flex; gap: 4px; margin-top: 3px; }
+
+  #hudTopRight {
+    position: absolute; top: 8px; right: 8px;
+    display: flex; align-items: center; gap: 5px;
+  }
+  .hud-icon-btn { width: 38px; height: 38px; padding: 0; font-size: 17px; border-radius: 9px; }
+
+  /* Bottom-Center Sliding Inventory Drawer */
+  #invDrawer {
+    position: absolute; left: 50%; bottom: 0; transform: translateX(-50%);
+    width: min(56vw, 520px); min-width: 280px; z-index: 25;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  #invHandle {
+    width: 86px; height: 21px;
+    background: linear-gradient(180deg, #4db0ed 0%, #206399 100%);
+    border: 2.5px solid #10304c; border-bottom: none;
+    box-shadow: inset 0 1.5px 0 #80d4ff; border-radius: 12px 12px 0 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 900; cursor: pointer;
+    color: #fff; text-shadow: 1px 1px 0 #10304c; margin-bottom: -2px; z-index: 2;
+  }
+  #invBody {
+    width: 100%; border-radius: 10px 10px 0 0; border-bottom: none;
+    padding: 5px 6px 7px 6px; display: flex; flex-direction: column; gap: 5px;
+  }
+  #invExpandedWrap {
+    display: none; flex-direction: column; gap: 5px;
+    border-bottom: 2px solid rgba(128,212,255,0.35); padding-bottom: 5px;
+  }
+  #invDrawer.open #invExpandedWrap { display: flex; }
+  .inv-top-row { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; }
+  .inv-tabs { display: flex; gap: 3px; flex-wrap: wrap; flex: 1; }
+  .inv-tab { padding: 3px 7px; font-size: 10px; border-radius: 6px; }
+  .inv-tab.active { background: linear-gradient(180deg, #ffd854 0%, #cf8414 100%); }
+  #invFullGrid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+    gap: 4px; max-height: 150px; overflow-y: auto; padding: 2px;
+  }
+  #invDetailBar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: rgba(8, 25, 42, 0.78); border: 1.5px solid #80d4ff;
+    border-radius: 7px; padding: 4px 8px; font-size: 11px;
+  }
+  #hotbarRow {
+    display: flex; align-items: center; justify-content: center;
+    gap: 4px; overflow-x: auto; padding: 1px;
+  }
+  .inv-slot {
+    position: relative; width: 42px; height: 42px; min-width: 42px;
+    border-radius: 7px;
+    background: linear-gradient(180deg, rgba(16, 44, 72, 0.92) 0%, rgba(10, 29, 50, 0.96) 100%);
+    border: 2px solid #10304c; box-shadow: inset 0 0 0 1.5px #5aaae0;
+    display: flex; align-items: center; justify-content: center; cursor: pointer; flex-shrink: 0;
+  }
+  .inv-slot.selected {
+    box-shadow: inset 0 0 0 2.5px #ffd233, 0 0 10px rgba(255,210,51,0.75);
+    background: linear-gradient(180deg, rgba(46, 90, 130, 0.95) 0%, rgba(22, 54, 84, 0.96) 100%);
+  }
+  .inv-slot.equipped::after {
+    content: 'E'; position: absolute; top: 1px; left: 3px;
+    font-size: 9px; font-weight: 900; color: #63ff75; text-shadow: 1px 1px 0 #10304c;
+  }
+  .inv-slot canvas { width: 30px; height: 30px; image-rendering: pixelated; pointer-events: none; }
+  .inv-qty {
+    position: absolute; right: 2px; bottom: 0px; font-size: 10px; font-weight: 900;
+    color: #fff; text-shadow: 1px 1px 0 #10304c, -1px 0 0 #10304c; pointer-events: none;
+  }
+
+  /* Touch Controls */
+  #touchLeft { position: absolute; left: 10px; bottom: 10px; display: flex; gap: 8px; z-index: 24; }
+  #touchRight { position: absolute; right: 10px; bottom: 10px; display: flex; gap: 8px; z-index: 24; }
+  .ctrl-btn {
+    width: 54px; height: 54px; border-radius: 13px;
+    background: linear-gradient(180deg, rgba(48,124,186,0.78) 0%, rgba(20,58,96,0.85) 100%);
+    border: 2.5px solid #10304c;
+    box-shadow: inset 0 0 0 2px rgba(128,212,255,0.72), 0 4px 0 rgba(10,30,50,0.65);
+    color: #fff; font-size: 22px; font-weight: 900;
+    display: flex; align-items: center; justify-content: center;
+    text-shadow: 2px 2px 0 #10304c; cursor: pointer; touch-action: none;
+  }
+  .ctrl-btn.pressed { transform: translateY(2px) scale(0.95); filter: brightness(1.18); }
+  .ctrl-punch { background: linear-gradient(180deg, rgba(242,168,50,0.85) 0%, rgba(178,96,16,0.9) 100%); }
+  .ctrl-wrench { background: linear-gradient(180deg, rgba(130,155,180,0.85) 0%, rgba(65,82,102,0.9) 100%); }
+
+  /* ===== MODAL DIALOGS ===== */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(6, 18, 32, 0.62);
+    z-index: 60; display: flex; align-items: center; justify-content: center; padding: 10px;
+  }
+  .modal-card {
+    width: min(94vw, 560px); max-height: 88vh; overflow-y: auto;
+    padding: 13px 15px; display: flex; flex-direction: column; gap: 9px;
+  }
+  .modal-header {
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 2px solid rgba(128,212,255,0.42); padding-bottom: 6px;
+  }
+  .modal-title { font-size: 19px; color: #ffe26a; }
+  .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 7px; }
+  .grid-worlds { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 7px; }
+  .world-card {
+    padding: 9px 7px; display: flex; flex-direction: column; align-items: center; gap: 3px;
+    border-radius: 8px; cursor: pointer; text-align: center;
+  }
+  .store-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: rgba(9, 28, 48, 0.76); border: 2px solid #10304c;
+    box-shadow: inset 0 0 0 1px #5bb8eb; border-radius: 8px; padding: 6px 9px;
+  }
+  .store-item-left { display: flex; align-items: center; gap: 8px; }
+  .store-item canvas { width: 32px; height: 32px; image-rendering: pixelated; flex-shrink: 0; }
+  .recipe-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    background: rgba(9, 28, 48, 0.76); border: 1.5px solid #5bb8eb;
+    border-radius: 7px; padding: 5px 8px; font-size: 12px; flex-wrap: wrap;
+  }
+  .recipe-icon { width: 24px; height: 24px; image-rendering: pixelated; vertical-align: middle; }
+  .rules-pre {
+    background: #071726; border: 2px solid #5bb8eb; border-radius: 7px;
+    padding: 8px; font-size: 10px; line-height: 1.35; color: #a8f0ff;
+    max-height: 210px; overflow: auto; white-space: pre; font-family: ui-monospace, monospace;
+    user-select: text; -webkit-user-select: text;
+  }
+
+  /* Compact Android Landscape Overrides */
+  @media (max-height: 440px) {
+    .ctrl-btn { width: 46px; height: 46px; font-size: 19px; }
+    .inv-slot { width: 36px; height: 36px; min-width: 36px; }
+    .inv-slot canvas { width: 24px; height: 24px; }
+    #invFullGrid { max-height: 105px; }
+    #chatLogBox { max-height: 38px; font-size: 10px; }
+    .hud-icon-btn { width: 34px; height: 34px; font-size: 15px; }
+    .modal-card { max-height: 92vh; padding: 10px 12px; }
+  }
+  @media (max-width: 640px) {
+    #hudTopCenter { width: 42vw; min-width: 140px; }
+    .hide-sm { display: none !important; }
+  }
+
+
+  /* ===== GROW WORLD UI POLISH (keeps the supplied visual identity) ===== */
+  :root { color-scheme: dark; }
+  html, body { min-height: 100%; overscroll-behavior: none; }
+  button, .gt-btn { -webkit-touch-callout: none; }
+  button:focus-visible, .gt-btn:focus-visible, input:focus-visible {
+    outline: 2px solid #ffe26a;
+    outline-offset: 2px;
+  }
+  .gt-panel, .gt-pill { backdrop-filter: blur(5px); }
+  .screen-overlay { padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+  #hud { padding-top: env(safe-area-inset-top); padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); padding-bottom: env(safe-area-inset-bottom); }
+  .gt-btn { min-height: 36px; }
+  .gt-input { min-height: 40px; }
+  .gt-btn:disabled { opacity: .55; filter: grayscale(.25); cursor: not-allowed; }
+  @media (max-width: 700px) {
+    .title-word { letter-spacing: 1px; -webkit-text-stroke-width: 2px; }
+    .title-sub { font-size: 10px; letter-spacing: 1px; }
+    #hudTopLeft { max-width: 58vw; gap: 4px; }
+    .player-pill { font-size: 10px; padding: 3px 6px; }
+    .gt-panel { border-width: 2px; border-radius: 8px; }
+    .gt-btn { padding: 6px 9px; font-size: 12px; }
+  }
+  @media (orientation: portrait) and (max-width: 700px) {
+    .screen-overlay { justify-content: center; overflow-y: auto; }
+    .title-banner { margin-top: 8px; }
+    #hudTopCenter { top: max(5px, env(safe-area-inset-top)); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  }
+
+</style>
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+<div id="whiteFlash"></div>
+<div id="entryBanner" class="gt-pill gt-text hidden"></div>
+
+<!-- ===== 1. ANIMATED TITLE SCREEN ===== -->
+<div id="titleScreen" class="screen-overlay">
+  <div class="title-banner">
+    <div class="title-word">GROW WORLD</div>
+    <div class="title-sub gt-text-sm">Classic 2D Pixel Sandbox • 100×60 • Unbreakable Locks</div>
+  </div>
+  <div class="gt-panel" style="width:min(92vw,385px); padding:15px 17px; display:flex; flex-direction:column; gap:9px; align-items:center;">
+    <div style="display:flex; justify-content:space-between; align-items:center; width:100%;">
+      <span id="titleConnBadge" class="conn-badge conn-offline"><span class="conn-dot"></span><span>OFFLINE • Local</span></span>
+      <div style="display:flex; gap:5px;">
+        <button id="btnTitleOnline" class="gt-btn gt-btn-blue" style="padding:4px 9px; font-size:11px;">Online Setup</button>
+        <button id="btnTitleMute" class="gt-btn gt-btn-blue" style="padding:4px 9px; font-size:11px;">🔊</button>
+      </div>
+    </div>
+    <div style="width:100%;">
+      <div class="gt-text-sm" style="font-size:12px; margin-bottom:3px;">GrowID / Player Name</div>
+      <input id="playerNameInput" class="gt-input" type="text" maxlength="16" value="AlpinnDev" placeholder="Enter your GrowID...">
+    </div>
+    <button id="btnPlay" class="gt-btn gt-btn-green" style="width:100%; font-size:21px; padding:10px;">▶ PLAY</button>
+    <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px; width:100%;">
+      <button id="btnTitleStore" class="gt-btn gt-btn-gold" style="font-size:12px; padding:7px 4px;">🛒 STORE</button>
+      <button id="btnTitleGuide" class="gt-btn gt-btn-purple" style="font-size:12px; padding:7px 4px;">📖 RECIPES</button>
+      <button id="btnTitleSettings" class="gt-btn gt-btn-blue" style="font-size:12px; padding:7px 4px;">⚙ SETTINGS</button>
+    </div>
+    <div class="gt-text-sm" style="font-size:10px; opacity:0.86; text-align:center;">
+      GROW WORLD • FOUNDATION BUILD • Local prototype
+    </div>
+  </div>
+</div>
+
+<!-- ===== 2. WORLD SELECT MODAL ===== -->
+<div id="worldSelectScreen" class="screen-overlay hidden">
+  <div class="gt-panel" style="width:min(94vw,520px); max-height:90vh; overflow-y:auto; padding:15px 17px; display:flex; flex-direction:column; gap:10px;">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div class="gt-text" style="font-size:21px; color:#ffe26a;">🌍 Enter World</div>
+      <button id="btnWorldBack" class="gt-btn gt-btn-red" style="padding:5px 11px; font-size:12px;">Back</button>
+    </div>
+    <div style="display:flex; gap:7px;">
+      <input id="worldNameInput" class="gt-input" type="text" maxlength="16" value="START" placeholder="ENTER WORLD NAME..." style="text-transform:uppercase;">
+      <button id="btnEnterWorld" class="gt-btn gt-btn-green" style="white-space:nowrap; font-size:14px;">ENTER WORLD</button>
+    </div>
+    <div class="gt-text-sm" style="font-size:12px; color:#a8e6ff;">Featured Worlds</div>
+    <div id="worldPresetGrid" class="grid-worlds"></div>
+  </div>
+</div>
+
+<!-- ===== 3. IN-GAME HUD ===== -->
+<div id="hud" class="hidden">
+  <!-- Top-Left -->
+  <div id="hudTopLeft">
+    <div class="gt-pill player-pill">
+      <span id="hudPlayerName" class="gt-text-sm">AlpinnDev</span>
+      <span id="hudGemsBtn" class="gems-click" title="Open Store">
+        <span class="gem-spin"></span>
+        <span id="hudGems" class="gt-text-sm tabular" style="color:#ffe46b;">10,000</span>
+      </span>
+      <span id="hudRolePill" class="role-pill role-public">PUBLIC</span>
+      <span id="hudPingDot" class="hide-sm" style="font-size:10px; color:#8dff95;">● Local</span>
+    </div>
+  </div>
+
+  <!-- Top-Center -->
+  <div id="hudTopCenter">
+    <div id="worldBanner" class="gt-pill gt-text-sm">🌍 START • UNLOCKED</div>
+    <div id="chatWrap">
+      <div id="chatLogBox" title="Tap to expand chat"></div>
+      <div id="chatBarRow" class="hidden">
+        <input id="chatInput" class="gt-input" type="text" maxlength="160" placeholder="Say something or /help..." style="padding:4px 8px; font-size:11px;">
+        <button id="btnChatSend" class="gt-btn gt-btn-green" style="padding:4px 9px; font-size:11px;">Send</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top-Right -->
+  <div id="hudTopRight">
+    <button id="btnHudStore" class="gt-btn gt-btn-gold hud-icon-btn" title="Store">🛒</button>
+    <button id="btnHudWardrobe" class="gt-btn gt-btn-purple hud-icon-btn" title="Wardrobe">👕</button>
+    <button id="btnHudPlayers" class="gt-btn gt-btn-blue hud-icon-btn" title="Players / Role">👥</button>
+    <button id="btnHudWorlds" class="gt-btn gt-btn-green hud-icon-btn" title="World Select">🌍</button>
+    <button id="btnHudMenu" class="gt-btn gt-btn-blue hud-icon-btn" title="Menu / Settings">⚙</button>
+  </div>
+
+  <!-- Bottom-Center Hotbar + Slide-Up Backpack -->
+  <div id="invDrawer">
+    <div id="invHandle">▲</div>
+    <div id="invBody" class="gt-panel">
+      <div id="invExpandedWrap">
+        <div class="inv-top-row">
+          <div class="inv-tabs">
+            <button class="gt-btn gt-btn-blue inv-tab active" data-tab="all">ALL</button>
+            <button class="gt-btn gt-btn-blue inv-tab" data-tab="blocks">BLOCKS</button>
+            <button class="gt-btn gt-btn-blue inv-tab" data-tab="seeds">SEEDS</button>
+            <button class="gt-btn gt-btn-blue inv-tab" data-tab="locks">LOCKS</button>
+            <button class="gt-btn gt-btn-blue inv-tab" data-tab="rare">RARE</button>
+            <button class="gt-btn gt-btn-blue inv-tab" data-tab="wear">WEAR</button>
+          </div>
+          <input id="invSearch" class="gt-input" type="text" placeholder="Search..." style="width:92px; padding:3px 6px; font-size:11px;">
+        </div>
+        <div id="invFullGrid"></div>
+        <div id="invDetailBar">
+          <div style="min-width:0;">
+            <div id="invDetailName" class="gt-text-sm" style="color:#ffe26a;">Fist</div>
+            <div id="invDetailDesc" style="font-size:10px; color:#cceeff;">Punch blocks, trees & enemies!</div>
+          </div>
+          <div style="display:flex; gap:4px; flex-shrink:0;">
+            <button id="btnInvAction" class="gt-btn gt-btn-green" style="padding:3px 8px; font-size:10px;">Hold</button>
+            <button id="btnInvTrash" class="gt-btn gt-btn-red" style="padding:3px 8px; font-size:10px;">Trash</button>
+          </div>
+        </div>
+      </div>
+      <div id="hotbarRow"></div>
+    </div>
+  </div>
+
+  <!-- Mobile Touch Controls -->
+  <div id="touchLeft">
+    <div id="btnLeft" class="ctrl-btn">◄</div>
+    <div id="btnRight" class="ctrl-btn">►</div>
+  </div>
+  <div id="touchRight">
+    <div id="btnWrench" class="ctrl-btn ctrl-wrench" title="Wrench">🔧</div>
+    <div id="btnJump" class="ctrl-btn">▲</div>
+    <div id="btnPunch" class="ctrl-btn ctrl-punch">✊</div>
+  </div>
+</div>
+
+<!-- ===== GENERIC MODAL ===== -->
+<div id="modalBackdrop" class="modal-backdrop hidden">
+  <div id="modalCard" class="gt-panel modal-card">
+    <div class="modal-header">
+      <div id="modalTitle" class="gt-text modal-title">Menu</div>
+      <button id="modalClose" class="gt-btn gt-btn-red" style="padding:4px 10px; font-size:12px;">✕</button>
+    </div>
+    <div id="modalBody" style="display:flex; flex-direction:column; gap:8px;"></div>
+  </div>
+</div>
+
+<script type="module">
+// Optional Firebase v11 ESM multiplayer imports (loaded dynamically only if configured)
+const DEFAULT_FIREBASE_CONFIG = null;
+const FIREBASE_VER = '11.6.1';
+
+const DB_RULES_JSON = JSON.stringify({
+  rules: {
+    ".read": false,
+    ".write": false,
+    usernames: {
+      "$lowerName": {
+        ".read": "auth != null",
+        ".write": "auth != null && ((!data.exists() && newData.val() === auth.uid) || (data.val() === auth.uid && !newData.exists()))",
+        ".validate": "$lowerName.matches(/^[a-z0-9_]{3,18}$/)"
+      }
+    },
+    publicProfiles: {
+      "$uid": {
+        ".read": "auth != null",
+        ".write": "auth != null && $uid === auth.uid"
+      }
+    },
+    profilesPrivate: {
+      "$uid": {
+        ".read": "auth != null && $uid === auth.uid",
+        ".write": "auth != null && $uid === auth.uid"
+      }
+    },
+    worldIndex: {
+      "$worldId": {
+        ".read": "auth != null",
+        ".write": "auth != null",
+        ".validate": "newData.hasChildren(['name','updatedAt'])"
+      }
+    },
+    worlds: {
+      "$worldId": {
+        meta: {
+          ".read": "auth != null",
+          ".write": "auth != null && $worldId !== 'LOCKED' && (!data.exists() && newData.exists() && newData.child('doorY').val() === 23 && newData.child('doorX').isNumber() && newData.child('doorX').val() >= 0 && newData.child('doorX').val() <= 99)"
+        },
+        lock: {
+          ".read": "auth != null",
+          ".write": "auth != null && $worldId !== 'LOCKED' && ((!data.exists() && newData.exists() && newData.child('ownerUid').val() === auth.uid) || (data.exists() && newData.exists() && data.child('ownerUid').val() === auth.uid && (data.child('permanentLock').val() !== true || (newData.child('permanentLock').val() === true && newData.child('ownerUid').val() === data.child('ownerUid').val() && newData.child('type').val() === data.child('type').val() && newData.child('x').val() === data.child('x').val() && newData.child('y').val() === data.child('y').val()))) || (data.exists() && !newData.exists() && data.child('ownerUid').val() === auth.uid && data.child('permanentLock').val() !== true))"
+        },
+        areaLocks: {
+          "$lockId": {
+            ".read": "auth != null",
+            ".write": "auth != null && $worldId !== 'LOCKED' && ((!data.exists() && newData.exists() && newData.child('ownerUid').val() === auth.uid) || (data.exists() && data.child('ownerUid').val() === auth.uid && data.child('permanentLock').val() !== true))"
+          }
+        },
+        tileLockOwner: {
+          "$tileKey": {
+            ".read": "auth != null",
+            ".write": "auth != null && $worldId !== 'LOCKED'"
+          }
+        },
+        tiles: {
+          "$tileKey": {
+            ".read": "auth != null",
+            ".write": "auth != null && $worldId !== 'LOCKED' && root.child('worlds/' + $worldId + '/meta').exists() && $tileKey.matches(/^([0-9]|[1-9][0-9])_([0-9]|[1-4][0-9]|5[0-3])$/) && $tileKey !== (root.child('worlds/' + $worldId + '/meta/doorX').val() + '_' + root.child('worlds/' + $worldId + '/meta/doorY').val()) && $tileKey !== (root.child('worlds/' + $worldId + '/meta/doorX').val() + '_' + (root.child('worlds/' + $worldId + '/meta/doorY').val() + 1)) && (!root.child('worlds/' + $worldId + '/lock').exists() || root.child('worlds/' + $worldId + '/lock/ownerUid').val() === auth.uid || root.child('worlds/' + $worldId + '/lock/accessList/' + auth.uid).val() === true || root.child('worlds/' + $worldId + '/lock/publicWorld').val() === true) && (data.child('fg').val() !== 'bedrock' && data.child('fg').val() !== 'main_door' && (data.child('fg').val() !== 'small_lock' && data.child('fg').val() !== 'big_lock' && data.child('fg').val() !== 'huge_lock' && data.child('fg').val() !== 'world_lock' && data.child('fg').val() !== 'diamond_lock' && data.child('fg').val() !== 'blue_gem_lock'))"
+          }
+        },
+        players: {
+          "$uid": {
+            ".read": "auth != null",
+            ".write": "auth != null && $uid === auth.uid"
+          }
+        },
+        chat: {
+          "$msgId": {
+            ".read": "auth != null",
+            ".write": "auth != null && !data.exists() && newData.exists()",
+            ".validate": "newData.hasChildren(['uid','name','text','ts']) && newData.child('uid').val() === auth.uid && newData.child('text').isString() && newData.child('text').val().length > 0 && newData.child('text').val().length <= 160 && newData.child('ts').val() <= now"
+          }
+        },
+        chests: {
+          "$tileKey": {
+            ".read": "auth != null && (!root.child('worlds/' + $worldId + '/lock').exists() || root.child('worlds/' + $worldId + '/lock/ownerUid').val() === auth.uid || root.child('worlds/' + $worldId + '/lock/accessList/' + auth.uid).val() === true)",
+            ".write": "auth != null && $worldId !== 'LOCKED' && (!root.child('worlds/' + $worldId + '/lock').exists() || root.child('worlds/' + $worldId + '/lock/ownerUid').val() === auth.uid || root.child('worlds/' + $worldId + '/lock/accessList/' + auth.uid).val() === true)"
+          }
+        },
+        vending: {
+          "$tileKey": {
+            ".read": "auth != null",
+            ".write": "auth != null && $worldId !== 'LOCKED' && ((data.child('ownerUid').val() === auth.uid) || (data.exists() && newData.child('stock').val() === data.child('stock').val() - 1 && data.child('stock').val() > 0 && newData.child('ownerUid').val() === data.child('ownerUid').val()))"
+          }
+        }
+      }
+    },
+    globalChat: {
+      "$msgId": {
+        ".read": "auth != null",
+        ".write": "auth != null && !data.exists() && newData.exists()",
+        ".validate": "newData.hasChildren(['uid','name','text','ts']) && newData.child('uid').val() === auth.uid && newData.child('text').isString() && newData.child('text').val().length <= 160"
+      }
+    }
+  }
+}, null, 2);
+
+// =========================================================================
+// 1. AUDIO ENGINE (RETRO WEB AUDIO SYNTH)
+// =========================================================================
+const AudioFX = (() => {
+  let ctx = null, enabled = true, gemCombo = 0, lastGemTime = 0;
+  function unlock() {
+    if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) ctx = new AC(); }
+    if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+  }
+  function tone(freq, dur, type='square', vol=0.07, slide=null) {
+    if (!enabled || !ctx) return;
+    try {
+      const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t);
+      if (slide !== null) o.frequency.exponentialRampToValueAtTime(Math.max(40, slide), t + dur);
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(ctx.destination); o.start(t); o.stop(t + dur);
+    } catch (_) {}
+  }
+  return {
+    unlock,
+    get enabled() { return enabled; },
+    set enabled(v) { enabled = !!v; },
+    punch()   { tone(155, 0.06, 'sawtooth', 0.06, 70); },
+    crack()   { tone(260, 0.06, 'square', 0.05, 130); },
+    break()   { tone(340, 0.08, 'square', 0.07, 190); setTimeout(() => tone(520, 0.06, 'triangle', 0.06, 260), 35); },
+    place()   { tone(290, 0.05, 'triangle', 0.07, 410); },
+    plant()   { tone(440, 0.06, 'sine', 0.06, 660); },
+    harvest() { tone(523, 0.07, 'triangle', 0.08); setTimeout(() => tone(659, 0.07, 'triangle', 0.08), 60); setTimeout(() => tone(784, 0.13, 'triangle', 0.08), 120); },
+    gem() {
+      const now = performance.now();
+      gemCombo = (now - lastGemTime < 900) ? Math.min(8, gemCombo + 1) : 0; lastGemTime = now;
+      const f = 660 * Math.pow(1.09, gemCombo);
+      tone(f, 0.06, 'sine', 0.07, f * 1.25); setTimeout(() => tone(f * 1.5, 0.08, 'triangle', 0.05), 35);
+    },
+    jump()    { tone(220, 0.1, 'sine', 0.06, 460); },
+    spring()  { tone(260, 0.18, 'sine', 0.09, 760); },
+    ouch()    { tone(210, 0.14, 'sawtooth', 0.09, 80); },
+    deny()    { tone(135, 0.12, 'sawtooth', 0.09, 95); setTimeout(() => tone(105, 0.14, 'square', 0.08, 70), 90); },
+    warp()    { tone(330, 0.08, 'sine', 0.07, 660); setTimeout(() => tone(495, 0.12, 'triangle', 0.07, 880), 80); },
+    lock()    { tone(440, 0.09, 'triangle', 0.09); setTimeout(() => tone(554, 0.09, 'triangle', 0.09), 80); setTimeout(() => tone(880, 0.25, 'triangle', 0.1), 160); },
+    wrench()  { tone(720, 0.05, 'square', 0.05, 520); },
+    note()    { const notes = [523,587,659,698,784,880,987]; tone(notes[Math.floor(Math.random()*notes.length)], 0.18, 'triangle', 0.08); },
+    tap()     { tone(560, 0.04, 'sine', 0.04, 700); },
+    splice()  { tone(392, 0.07, 'triangle', 0.08); setTimeout(() => tone(587, 0.09, 'triangle', 0.08), 65); setTimeout(() => tone(784, 0.15, 'sine', 0.08), 130); },
+  };
+})();
+
+// =========================================================================
+// 2. COMPLETE 76+ ITEM CATALOG, LOCKS & RECIPES
+// =========================================================================
+const T = 32;
+const WORLD_W = 100;
+const WORLD_H = 60;
+const DOOR_Y = 23; // Bedrock directly beneath at y = 24
+const BEDROCK_Y = 54; // y = 54..59 solid permanent bedrock floor
+const LOCK_TYPES = new Set(['small_lock','big_lock','huge_lock','world_lock','diamond_lock','blue_gem_lock']);
+const WORLD_LOCK_TYPES = new Set(['world_lock','diamond_lock','blue_gem_lock']);
+const AREA_LOCK_MAX = { small_lock: 10, big_lock: 48, huge_lock: 200 };
+
+const ITEMS = {};
+function reg(id, name, cat, type, extra = {}) {
+  ITEMS[id] = { id, name, cat, type, solid: type === 'block' || type === 'lock', hits: 3, gem: 1, grow: 10, c1: '#888', c2: '#bbb', desc: name, ...extra };
+}
+// Tools
+reg('fist', 'Fist', 'blocks', 'tool', { solid:false, desc:'Punch blocks, trees & break things!' });
+reg('wrench', 'Wrench', 'blocks', 'tool', { solid:false, desc:'Manage Locks, Signs, Vending & Profiles.' });
+// Terrain & Natural (14)
+reg('dirt', 'Dirt', 'blocks', 'block', { hits:3, gem:1, grow:8, c1:'#80502e', c2:'#a66d46', desc:'Classic Growblox earth.' });
+reg('cave_bg', 'Cave BG', 'blocks', 'bg', { solid:false, hits:2, gem:1, grow:8, c1:'#422c1e', c2:'#5c3e2b', desc:'Underground cave wall.' });
+reg('rock', 'Rock', 'blocks', 'block', { hits:5, gem:2, grow:11, c1:'#6d7680', c2:'#aab4bf', desc:'Chunky grey stone.' });
+reg('lava', 'Lava', 'blocks', 'block', { hits:4, gem:3, grow:12, hazard:true, glow:'#ff6a1a', c1:'#c92a0e', c2:'#ffaa22', desc:'Ouch! Hot bubbling lava.' });
+reg('bedrock', 'Bedrock', 'blocks', 'block', { unbreakable:true, hits:999, c1:'#23282e', c2:'#444d57', desc:'Permanently unbreakable.' });
+reg('sand', 'Sand', 'blocks', 'block', { hits:2, gem:1, grow:8, c1:'#d9b968', c2:'#f2da94', desc:'Soft desert sand.' });
+reg('sandstone', 'Sandstone', 'blocks', 'block', { hits:4, gem:2, grow:10, c1:'#c49a52', c2:'#e3bf78', desc:'Layered desert stone.' });
+reg('mud', 'Mud', 'blocks', 'block', { hits:2, gem:1, grow:8, c1:'#593b25', c2:'#7a5438', desc:'Squishy dark mud.' });
+reg('clay', 'Clay', 'blocks', 'block', { hits:3, gem:2, grow:9, c1:'#a86852', c2:'#cf8e76', desc:'Smooth sculpting clay.' });
+reg('grass', 'Grass', 'blocks', 'block', { hits:3, gem:1, grow:9, c1:'#3ea82c', c2:'#76e34f', desc:'Lush topped earth.' });
+reg('snow', 'Snow', 'blocks', 'block', { hits:2, gem:1, grow:8, c1:'#d9efff', c2:'#ffffff', desc:'Fluffy white snow.' });
+reg('ice', 'Ice', 'blocks', 'block', { hits:3, gem:2, grow:10, slippery:true, c1:'#6bc9f2', c2:'#d4f5ff', desc:'Slippery icy block!' });
+reg('stone_wall', 'Stone Wall', 'blocks', 'bg', { solid:false, hits:3, gem:1, grow:10, c1:'#5c636b', c2:'#7d858f', desc:'Carved stone background.' });
+reg('dungeon_wall', 'Dungeon Wall', 'blocks', 'bg', { solid:false, hits:3, gem:2, grow:11, c1:'#32303b', c2:'#4d4a5c', desc:'Dark fortress background.' });
+// Wood & Foliage (10)
+reg('wood', 'Wood Block', 'blocks', 'block', { hits:3, gem:2, grow:10, c1:'#a86f39', c2:'#d49a5c', desc:'Cozy oak planks.' });
+reg('wood_bg', 'Wood BG', 'blocks', 'bg', { solid:false, hits:2, gem:1, grow:9, c1:'#5e3d20', c2:'#80542c', desc:'Wooden cabin wall.' });
+reg('platform', 'Wood Platform', 'blocks', 'platform', { solid:false, oneWay:true, hits:2, gem:2, grow:10, c1:'#b87c42', c2:'#e8b578', desc:'Jump up through it!' });
+reg('leaves', 'Leaves', 'blocks', 'block', { hits:2, gem:1, grow:8, c1:'#2e8a26', c2:'#5cd147', desc:'Fresh leafy foliage.' });
+reg('vine', 'Jungle Vine', 'blocks', 'bg', { solid:false, hits:2, gem:1, grow:9, c1:'#23701d', c2:'#48ba38', desc:'Hanging jungle vine.' });
+reg('cactus', 'Cactus', 'blocks', 'block', { hits:3, gem:2, grow:10, hazard:true, c1:'#2e8c3a', c2:'#5ed168', desc:'Prickly desert plant.' });
+reg('bamboo', 'Bamboo', 'blocks', 'block', { hits:2, gem:2, grow:9, c1:'#61a836', c2:'#a3e067', desc:'Sturdy green bamboo.' });
+reg('mushroom', 'Mushroom', 'blocks', 'block', { hits:2, gem:2, grow:9, c1:'#c92c2c', c2:'#ffe6d4', desc:'Bouncy red mushroom.' });
+reg('coral', 'Coral', 'blocks', 'block', { hits:3, gem:3, grow:11, c1:'#e85d75', c2:'#ffa3b3', desc:'Bright ocean coral.' });
+reg('mossy_brick', 'Mossy Brick', 'blocks', 'block', { hits:4, gem:2, grow:11, c1:'#526b4e', c2:'#7ba368', desc:'Ancient mossy stone.' });
+// Building, Urban, Glass & Precious (20)
+reg('brick', 'Red Brick', 'blocks', 'block', { hits:4, gem:3, grow:11, c1:'#b83a2c', c2:'#e06c5c', desc:'Classic red bricks.' });
+reg('grey_brick', 'Grey Brick', 'blocks', 'block', { hits:4, gem:2, grow:11, c1:'#6b737a', c2:'#9aa3ab', desc:'Sturdy grey masonry.' });
+reg('castle_stone', 'Castle Stone', 'blocks', 'block', { hits:5, gem:3, grow:12, c1:'#575c66', c2:'#878e9c', desc:'Heavy castle block.' });
+reg('marble', 'Marble', 'blocks', 'block', { hits:5, gem:4, grow:13, c1:'#d9d9d9', c2:'#ffffff', desc:'Polished white marble.' });
+reg('obsidian', 'Obsidian', 'blocks', 'block', { hits:7, gem:5, grow:14, c1:'#1c142e', c2:'#442c6e', desc:'Hard volcanic glass.' });
+reg('glass', 'Glass Pane', 'blocks', 'block', { hits:2, gem:2, grow:10, c1:'#49b8d9', c2:'#c4f6ff', desc:'Clear icy window.' });
+reg('tinted_glass', 'Tinted Glass', 'blocks', 'block', { hits:2, gem:2, grow:10, c1:'#2e4c66', c2:'#75a6c9', desc:'Smoky dark glass.' });
+reg('window_frame', 'Window Frame', 'blocks', 'block', { hits:3, gem:3, grow:11, c1:'#7a4f28', c2:'#c4f6ff', desc:'Framed cabin window.' });
+reg('metal_plate', 'Metal Plate', 'blocks', 'block', { hits:5, gem:3, grow:12, c1:'#6c7a89', c2:'#b8c9d9', desc:'Riveted steel plate.' });
+reg('steel_grate', 'Steel Grate', 'blocks', 'bg', { solid:false, hits:3, gem:2, grow:11, c1:'#47525e', c2:'#8293a6', desc:'Industrial iron grate.' });
+reg('checker', 'Checker Tile', 'blocks', 'block', { hits:3, gem:3, grow:11, c1:'#22262b', c2:'#f2f2f2', desc:'Classic TRADE floor!' });
+reg('asphalt', 'Asphalt', 'blocks', 'block', { hits:4, gem:2, grow:10, c1:'#2c3036', c2:'#4c525c', desc:'Dark city road.' });
+reg('sidewalk', 'Sidewalk', 'blocks', 'block', { hits:3, gem:2, grow:10, c1:'#9aa0a6', c2:'#d4d8dc', desc:'Urban concrete slab.' });
+reg('gold', 'Gold Block', 'rare', 'block', { hits:6, gem:8, grow:15, c1:'#c98f0b', c2:'#fff182', desc:'Gleaming solid gold!' });
+reg('diamond_block', 'Diamond Block', 'rare', 'block', { hits:7, gem:12, grow:16, c1:'#1aaed9', c2:'#c4f8ff', desc:'Pure sparkling diamond!' });
+reg('emerald_block', 'Emerald Block', 'rare', 'block', { hits:7, gem:12, grow:16, c1:'#18a852', c2:'#7dffab', desc:'Vibrant green emerald!' });
+reg('crystal', 'Crystal Block', 'rare', 'block', { hits:5, gem:7, grow:14, glow:'#8eeeff', c1:'#52c7e8', c2:'#e0fbff', desc:'Radiant crystal!' });
+reg('neon_cyan', 'Neon Cyan', 'rare', 'block', { hits:3, gem:5, grow:12, glow:'#26f0ff', c1:'#0ca9b8', c2:'#8ef9ff', desc:'Glowing cyan neon.' });
+reg('neon_pink', 'Neon Pink', 'rare', 'block', { hits:3, gem:5, grow:12, glow:'#ff42c6', c1:'#b81887', c2:'#ff9ee2', desc:'Glowing pink neon.' });
+reg('neon_green', 'Neon Green', 'rare', 'block', { hits:3, gem:5, grow:12, glow:'#4aff6b', c1:'#1da836', c2:'#a6ffb5', desc:'Glowing green neon.' });
+// Interactive, Functional & Weather (19)
+reg('main_door', 'Main Door', 'blocks', 'block', { solid:false, unbreakable:true, hits:999, c1:'#ffd233', c2:'#fff8d6', desc:'World exit door.' });
+reg('portal_door', 'Portal Door', 'blocks', 'portal', { solid:false, hits:3, gem:4, grow:12, c1:'#6b24b8', c2:'#c98cff', desc:'Wrench to link Door ID.' });
+reg('sign', 'Sign', 'blocks', 'sign', { solid:false, hits:2, gem:1, grow:9, c1:'#8f6234', c2:'#d9b27a', desc:'Wrench to write text.' });
+reg('board', 'Bulletin Board', 'blocks', 'sign', { solid:false, hits:3, gem:2, grow:10, c1:'#7a4f24', c2:'#e6d2a2', desc:'Multi-line info board.' });
+reg('display_box', 'Display Box', 'blocks', 'display', { solid:true, hits:3, gem:4, grow:12, c1:'#8f5d2d', c2:'#b5f0ff', desc:'Showcase 1 item inside.' });
+reg('chest', 'Storage Chest', 'blocks', 'chest', { solid:true, hits:4, gem:5, grow:13, c1:'#804c1d', c2:'#ffd233', desc:'Protected item storage.' });
+reg('checkpoint', 'Checkpoint Flag', 'blocks', 'checkpoint', { solid:false, hits:2, gem:2, grow:10, c1:'#d93232', c2:'#ffd233', desc:'Sets respawn point.' });
+reg('spikes', 'Spikes', 'blocks', 'spikes', { solid:false, hazard:true, hits:3, gem:2, grow:11, c1:'#525c66', c2:'#cfd8e3', desc:'Instant respawn trap!' });
+reg('spring', 'Spring Block', 'blocks', 'spring', { solid:true, hits:3, gem:3, grow:11, c1:'#d94a26', c2:'#ffd233', desc:'High vertical bounce!' });
+reg('trampoline', 'Trampoline', 'blocks', 'trampoline', { solid:true, hits:3, gem:4, grow:12, c1:'#2d7ec4', c2:'#80e5ff', desc:'Extra-high bounce!' });
+reg('conveyor_l', 'Conveyor Left', 'blocks', 'block', { hits:3, gem:3, grow:11, conv:-1, c1:'#3d444d', c2:'#ffd233', desc:'Pushes player left.' });
+reg('conveyor_r', 'Conveyor Right', 'blocks', 'block', { hits:3, gem:3, grow:11, conv:1, c1:'#3d444d', c2:'#56d645', desc:'Pushes player right.' });
+reg('torch', 'Torch', 'blocks', 'light', { solid:false, hits:2, gem:2, grow:10, glow:'#ffaa33', c1:'#6e4722', c2:'#ffe054', desc:'Warm flickering light.' });
+reg('lamp', 'Lamp', 'blocks', 'light', { solid:false, hits:2, gem:3, grow:11, glow:'#fff2a6', c1:'#d99b0b', c2:'#fff8cc', desc:'Bright golden lamp.' });
+reg('campfire', 'Campfire', 'blocks', 'light', { solid:false, hits:3, gem:3, grow:11, glow:'#ff7b24', c1:'#6b3a19', c2:'#ffaa2b', desc:'Cozy glowing campfire.' });
+reg('music_note', 'Note Block', 'blocks', 'note', { solid:true, hits:3, gem:3, grow:11, c1:'#a832a8', c2:'#ff99ff', desc:'Plays a musical chime!' });
+reg('vending', 'Vending Machine', 'rare', 'vending', { solid:true, hits:6, gem:10, grow:16, c1:'#d9382e', c2:'#a8efff', desc:'Wrench to buy/sell!' });
+reg('wx_sunny', 'Weather: Sunny', 'rare', 'weather', { weather:'sunny', solid:true, hits:5, gem:6, c1:'#3fa9e6', c2:'#fff27a', desc:'Sets sky to Sunny.' });
+reg('wx_night', 'Weather: Night', 'rare', 'weather', { weather:'night', solid:true, hits:5, gem:6, c1:'#102a52', c2:'#f2f7ff', desc:'Sets sky to Night.' });
+reg('wx_rain', 'Weather: Rain', 'rare', 'weather', { weather:'rain', solid:true, hits:5, gem:6, c1:'#3a5770', c2:'#99d6ff', desc:'Sets sky to Rain.' });
+reg('wx_snow', 'Weather: Snow', 'rare', 'weather', { weather:'snow', solid:true, hits:5, gem:6, c1:'#5a85a8', c2:'#ffffff', desc:'Sets sky to Snow.' });
+reg('wx_sunset', 'Weather: Sunset', 'rare', 'weather', { weather:'sunset', solid:true, hits:5, gem:6, c1:'#ff6e3b', c2:'#ffe399', desc:'Sets sky to Sunset.' });
+// High-Value Farmables (7)
+reg('sugar_cane', 'Sugar Cane', 'rare', 'block', { hits:2, gem:4, grow:9, c1:'#56c942', c2:'#c6ff8c', desc:'Fast classic farmable!' });
+reg('fish_tank', 'Fish Tank', 'rare', 'block', { hits:3, gem:6, grow:11, c1:'#1c9fd9', c2:'#ffd447', desc:'Great gem farmable!' });
+reg('pepper_tree', 'Pepper Tree', 'rare', 'block', { hits:4, gem:8, grow:13, c1:'#d93025', c2:'#56d645', desc:'Spicy farmable crop.' });
+reg('pinball', 'Pinball Bumper', 'rare', 'spring', { solid:true, hits:4, gem:10, grow:13, c1:'#e62e7e', c2:'#ffe26a', desc:'Bouncy top farmable!' });
+reg('laser_grid', 'Laser Grid', 'rare', 'block', { hits:4, gem:12, grow:14, glow:'#38f2ff', c1:'#0d6e8f', c2:'#80f7ff', desc:'Glowing high farmable!' });
+reg('magic_bell', 'Magic Bell', 'rare', 'note', { solid:true, hits:5, gem:14, grow:15, c1:'#d99b0b', c2:'#fff4a3', desc:'Chiming rare farmable!' });
+reg('chandelier', 'Chandelier', 'rare', 'light', { solid:false, hits:6, gem:18, grow:16, glow:'#ffe678', c1:'#c98f18', c2:'#fff6b0', desc:'Luxury high-gem lamp!' });
+// Locks & Currencies (6)
+reg('small_lock', 'Small Lock', 'locks', 'lock', { unbreakable:true, hits:999, c1:'#6d7782', c2:'#d4dde8', desc:'Locks up to 10 tiles.' });
+reg('big_lock', 'Big Lock', 'locks', 'lock', { unbreakable:true, hits:999, c1:'#2d7ec4', c2:'#91d7ff', desc:'Locks up to 48 tiles.' });
+reg('huge_lock', 'Huge Lock', 'locks', 'lock', { unbreakable:true, hits:999, c1:'#c45a18', c2:'#ffbe6b', desc:'Locks up to 200 tiles.' });
+reg('world_lock', 'World Lock', 'locks', 'lock', { unbreakable:true, hits:999, c1:'#c98f0b', c2:'#ffe86b', desc:'Locks entire world! (1,000 Gems)' });
+reg('diamond_lock', 'Diamond Lock', 'locks', 'lock', { unbreakable:true, hits:999, c1:'#0d77a8', c2:'#6ef0ff', desc:'100 WL = 1 DL!' });
+reg('blue_gem_lock', 'Blue Gem Lock', 'locks', 'lock', { unbreakable:true, hits:999, c1:'#1c3fb8', c2:'#82b4ff', desc:'100 DL = 1 BGL!' });
+// 14 Layered Wearables / Cosmetics
+const WEARS = [
+  ['angel_wings','Angel Wings','wings','#ffffff','#c4ecff','Double jump & soft fall!'],
+  ['devil_wings','Devil Wings','wings','#6b1426','#d9264a','Double jump & hover!'],
+  ['fairy_wings','Fairy Wings','wings','#d46bff','#ffe6ff','Double jump & shimmer!'],
+  ['crown','Golden Crown','hat','#ffd233','#ff4040','Royal shiny crown!'],
+  ['halo','Angel Halo','hat','#ffe047','#fff8b8','Floating golden halo!'],
+  ['wizard_hat','Wizard Hat','hat','#3c248c','#ffd233','Mystic starry hat!'],
+  ['cyber_visor','Cyber Visor','face','#111b2b','#26f0ff','Futuristic glowing visor!'],
+  ['ninja_mask','Ninja Mask','face','#1f2329','#4d5461','Stealthy black mask!'],
+  ['flame_cape','Flame Cape','cape','#d93014','#ffb82b','Blazing hero cape!'],
+  ['diamond_armor','Diamond Armor','body','#25b8e8','#c4f8ff','Gleaming diamond plate!'],
+  ['pickaxe','Pickaxe','hand','#52b5e8','#a8eaff','40% faster breaking!'],
+  ['emerald_staff','Emerald Staff','hand','#18a852','#8affb8','Mystic green staff!'],
+  ['royal_sword','Royal Sword','hand','#ffd233','#e6f7ff','Shining knight blade!'],
+  ['air_shoes','Air Shoes','feet','#e63232','#ffffff','Higher speed & jump!'],
+];
+WEARS.forEach(([id,name,slot,c1,c2,desc]) => reg(id, name, 'wear', 'wear', { solid:false, slot, c1, c2, desc }));
+
+// Generate matching Seed for every breakable block/farmable/interactive
+Object.values(ITEMS).slice().forEach(it => {
+  if (['block','bg','platform','light','spring','trampoline','note','sign','portal','display','chest','checkpoint','spikes'].includes(it.type) && !it.unbreakable) {
+    const sid = it.id + '_seed';
+    it.seed = sid;
+    ITEMS[sid] = { id: sid, name: it.name + ' Seed', cat: 'seeds', type: 'seed', target: it.id, grow: it.grow || 10, c1: it.c1, c2: it.c2, desc: `Plant to grow ${it.name}.` };
+  }
+});
+
+// 28+ Working Splicing Recipes
+const RECIPES = [
+  ['dirt_seed','rock_seed','grass_seed'],
+  ['dirt_seed','lava_seed','wood_seed'],
+  ['rock_seed','lava_seed','glass_seed'],
+  ['wood_seed','grass_seed','platform_seed'],
+  ['glass_seed','wood_seed','portal_door_seed'],
+  ['rock_seed','glass_seed','window_frame_seed'],
+  ['dirt_seed','wood_seed','sign_seed'],
+  ['brick_seed','rock_seed','castle_stone_seed'],
+  ['lava_seed','glass_seed','torch_seed'],
+  ['ice_seed','glass_seed','crystal_seed'],
+  ['sand_seed','lava_seed','sandstone_seed'],
+  ['grass_seed','dirt_seed','sugar_cane_seed'],
+  ['dirt_seed','mud_seed','clay_seed'],
+  ['wood_seed','grass_seed','leaves_seed'],
+  ['leaves_seed','wood_seed','bamboo_seed'],
+  ['dirt_seed','leaves_seed','mushroom_seed'],
+  ['rock_seed','leaves_seed','mossy_brick_seed'],
+  ['sand_seed','grass_seed','cactus_seed'],
+  ['snow_seed','glass_seed','ice_seed'],
+  ['marble_seed','castle_stone_seed','checker_seed'],
+  ['wood_seed','metal_plate_seed','chest_seed'],
+  ['torch_seed','glass_seed','lamp_seed'],
+  ['torch_seed','wood_seed','campfire_seed'],
+  ['neon_cyan_seed','crystal_seed','laser_grid_seed'],
+  ['gold_seed','diamond_block_seed','chandelier_seed'],
+  ['spring_seed','wood_seed','trampoline_seed'],
+  ['metal_plate_seed','sign_seed','vending_seed'],
+  ['glass_seed','sugar_cane_seed','fish_tank_seed'],
+  ['dirt_seed','lava_seed','pepper_tree_seed'],
+  ['crystal_seed','spring_seed','pinball_seed'],
+];
+function findSplice(s1, s2) {
+  for (const [a, b, r] of RECIPES) if ((s1===a && s2===b) || (s1===b && s2===a)) return r;
+  return null;
 }
 
-body {
-	color: white;
-	background-color: black;
-	overflow: hidden;
-	touch-action: none;
+const SKIN_COLORS = ['#f5c4a1','#e0a378','#b0724a','#fae4d2','#7be36f','#9be2ff','#ffd447'];
+const HAIR_STYLES = [
+  { name:'Messy Brown', color:'#5c3820' },
+  { name:'Spiky Cyan', color:'#25c4eb' },
+  { name:'Flame Red', color:'#e03b28' },
+  { name:'Long Blonde', color:'#f2cb52' },
+  { name:'Dark Anime', color:'#1f2229' },
+];
+
+// =========================================================================
+// 3. PROCEDURAL 32×32 OFFSCREEN SPRITE ATLAS
+// =========================================================================
+const SPRITES = {};
+function mkC(w=32, h=32) {
+  const c = document.createElement('canvas'); c.width=w; c.height=h;
+  const x = c.getContext('2d'); x.imageSmoothingEnabled = false; return [c, x];
+}
+function px(x, rx, ry, rw, rh, col) { x.fillStyle = col; x.fillRect(rx, ry, rw, rh); }
+
+function buildSprites() {
+  // Custom hand-crafted sprites for signature blocks
+  Object.values(ITEMS).forEach(it => {
+    const [c, x] = mkC();
+    const id = it.id;
+    if (it.type === 'seed') {
+      px(x,8,12,16,16,'#1c120c'); px(x,10,14,12,12,it.c1); px(x,12,16,5,5,it.c2);
+      px(x,14,6,4,8,'#3ca82c'); px(x,18,8,5,3,'#6ee64c'); px(x,9,8,5,3,'#52cc37');
+      SPRITES[id] = c; return;
+    }
+    if (id === 'fist') {
+      px(x,7,10,18,16,'#1c120c'); px(x,9,12,14,12,'#f5c4a1'); px(x,9,12,4,5,'#fce0cb');
+      px(x,13,12,1,5,'#c48e68'); px(x,17,12,1,5,'#c48e68');
+    } else if (id === 'wrench') {
+      px(x,6,18,14,6,'#4d5761'); px(x,8,19,10,4,'#c2d0de');
+      px(x,18,6,10,14,'#4d5761'); px(x,20,8,6,10,'#e0ebf5'); x.clearRect(22,8,4,4);
+    } else if (id === 'main_door') {
+      px(x,3,2,26,30,'#ffd233'); px(x,5,4,22,28,'#fff8e1'); px(x,7,6,18,24,'#ffffff');
+      px(x,9,8,14,20,'#dff6ff'); px(x,21,17,3,3,'#d99b0b');
+      px(x,7,0,18,7,'#a82424'); px(x,9,2,2,3,'#fff'); px(x,12,2,2,3,'#fff'); px(x,15,2,2,3,'#fff'); px(x,18,2,4,3,'#fff');
+    } else if (id === 'portal_door') {
+      px(x,4,2,24,30,'#3b126b'); px(x,7,5,18,27,'#7b2be0'); px(x,10,8,12,22,'#d4a3ff'); px(x,13,12,6,12,'#ffffff');
+    } else if (LOCK_TYPES.has(id)) {
+      px(x,9,3,14,12,it.c1); x.clearRect(12,6,8,9);
+      px(x,5,13,22,17,it.c1); px(x,7,13,18,15,it.c2);
+      px(x,7,13,18,4,'rgba(255,255,255,0.65)');
+      px(x,14,19,4,6,'#102438'); px(x,2,4,3,3,'#fff');
+    } else if (id === 'grass') {
+      px(x,0,0,32,32,'#80502e');
+      for(let i=0;i<18;i++) px(x,(i*13)%28,(i*17)%28,3,2, i%2?'#99643d':'#633c20');
+      px(x,0,0,32,8,'#3ea82c'); px(x,0,0,32,3,'#6ee64c');
+      for(let i=0;i<32;i+=4) px(x,i,7,3,(i%8?3:5),'#2e851f');
+    } else if (id === 'dirt' || id === 'mud' || id === 'clay' || id === 'sand') {
+      px(x,0,0,32,32,it.c1);
+      for(let i=0;i<24;i++) px(x,(i*11)%28,(i*19)%28,3,2, i%3===0?'#00000033':it.c2);
+      px(x,0,29,32,3,'rgba(0,0,0,0.22)'); px(x,0,0,32,2,'rgba(255,255,255,0.22)');
+    } else if (id === 'lava') {
+      px(x,0,0,32,32,'#c92a0e'); px(x,2,4,12,6,'#ff6a1a'); px(x,16,14,12,8,'#ff6a1a');
+      px(x,4,20,10,6,'#ffaa22'); px(x,6,6,6,3,'#ffe047'); px(x,18,16,6,3,'#ffe047'); px(x,0,0,32,3,'#ff9421');
+    } else if (id === 'bedrock') {
+      px(x,0,0,32,32,'#23282e'); px(x,2,2,12,10,'#3b424a'); px(x,16,12,14,12,'#333a42'); px(x,4,18,10,10,'#171a1f'); px(x,0,0,32,2,'#4f5964');
+    } else if (id === 'platform') {
+      px(x,0,0,32,10,it.c1); px(x,0,0,32,3,it.c2); px(x,0,8,32,3,'#5c3818'); px(x,3,3,2,3,'#3b220d'); px(x,27,3,2,3,'#3b220d');
+    } else if (id === 'brick' || id === 'grey_brick' || id === 'mossy_brick') {
+      px(x,0,0,32,32,'#d4c6b8');
+      for(let r=0;r<4;r++) for(let bx=-8;bx<32;bx+=16) {
+        px(x,bx+(r%2)*8+1,r*8+1,14,6,it.c1); px(x,bx+(r%2)*8+1,r*8+1,14,2,it.c2);
+      }
+    } else if (id === 'checker') {
+      px(x,0,0,16,16,'#f2f2f2'); px(x,16,0,16,16,'#1f2328'); px(x,0,16,16,16,'#1f2328'); px(x,16,16,16,16,'#f2f2f2');
+    } else if (id === 'glass' || id === 'tinted_glass' || id === 'window_frame') {
+      px(x,0,0,32,32, id==='tinted_glass'?'rgba(46,76,102,0.68)':'rgba(165,240,255,0.45)');
+      px(x,0,0,32,3,it.c1); px(x,0,29,32,3,it.c1); px(x,0,0,3,32,it.c1); px(x,29,0,3,32,it.c1);
+      px(x,6,6,3,14,'rgba(255,255,255,0.8)');
+      if (id==='window_frame') { px(x,15,0,2,32,it.c1); px(x,0,15,32,2,it.c1); }
+    } else if (id === 'sign' || id === 'board') {
+      px(x,14,16,4,16,'#6e4722'); px(x,2,4,28,16,it.c1); px(x,4,6,24,12,it.c2);
+      px(x,7,9,18,2,'#5c3818'); px(x,7,13,12,2,'#5c3818');
+    } else if (id === 'chandelier') {
+      px(x,15,0,2,10,'#d99b0b'); px(x,4,10,24,4,'#ffd233');
+      px(x,6,14,4,8,'#c4860b'); px(x,22,14,4,8,'#c4860b'); px(x,14,14,4,10,'#ffd233');
+      px(x,6,6,4,4,'#fff5a3'); px(x,22,6,4,4,'#fff5a3'); px(x,14,4,4,6,'#fff5a3');
+    } else if (id === 'torch') {
+      px(x,14,12,4,20,'#6e4722'); px(x,11,5,10,8,'#ff7b1a'); px(x,13,7,6,5,'#ffe047');
+    } else if (id === 'campfire') {
+      px(x,6,24,20,6,'#5c3818'); px(x,10,12,12,14,'#ff6a1a'); px(x,13,15,6,9,'#ffe047');
+    } else if (id === 'lamp') {
+      px(x,14,0,4,10,'#525c66'); px(x,8,10,16,14,'#d99b0b'); px(x,10,12,12,10,'#fff8c4');
+    } else if (id === 'vending') {
+      px(x,3,1,26,30,'#1a426e'); px(x,5,3,22,26,'#d9382e'); px(x,7,5,13,14,'#a8efff');
+      px(x,9,7,3,4,'#ffd233'); px(x,14,7,3,4,'#56d645'); px(x,9,13,3,4,'#ff66aa'); px(x,14,13,3,4,'#38b6ff');
+      px(x,22,7,3,8,'#222'); px(x,7,22,18,5,'#1f1f1f');
+    } else if (id === 'chest') {
+      px(x,3,8,26,22,'#5c3312'); px(x,5,10,22,18,it.c1); px(x,5,16,22,3,'#ffd233'); px(x,14,15,4,6,'#fff2a6');
+    } else if (id === 'display_box') {
+      px(x,0,0,32,32,it.c1); px(x,4,4,24,24,'rgba(176,238,255,0.68)'); px(x,7,7,4,12,'rgba(255,255,255,0.75)'); px(x,0,26,32,6,'#6e431c');
+    } else if (id === 'spikes') {
+      px(x,2,26,28,6,'#3c434a');
+      for(let sx=2;sx<28;sx+=9) { px(x,sx,14,7,12,'#9aa6b2'); px(x,sx+2,8,3,18,'#e6f0fa'); }
+    } else if (id === 'checkpoint') {
+      px(x,14,4,3,28,'#cfd8e3'); px(x,17,4,12,10,it.c1); px(x,19,6,8,6,it.c2);
+    } else if (id === 'spring' || id === 'trampoline' || id === 'pinball') {
+      px(x,2,18,28,14,'#333'); px(x,0,8,32,10,it.c1); px(x,2,10,28,4,it.c2);
+    } else if (id === 'conveyor_l' || id === 'conveyor_r') {
+      px(x,0,4,32,24,'#2b3036'); px(x,2,6,28,20,it.c1);
+      px(x,id==='conveyor_l'?8:18,12,6,8,it.c2); px(x,id==='conveyor_l'?14:12,14,6,4,it.c2);
+    } else if (id === 'laser_grid') {
+      px(x,0,0,32,32,'#0c3342'); px(x,0,7,32,3,it.c2); px(x,0,22,32,3,it.c2); px(x,7,0,3,32,it.c2); px(x,22,0,3,32,it.c2);
+    } else if (it.type === 'wear') {
+      if (it.slot==='wings') { px(x,2,8,12,14,it.c1); px(x,18,8,12,14,it.c1); px(x,4,11,8,8,it.c2); px(x,20,11,8,8,it.c2); }
+      else if (it.slot==='hat') { px(x,5,14,22,10,it.c1); px(x,7,6,18,10,it.c1); px(x,14,17,4,4,it.c2); }
+      else if (it.slot==='hand') { px(x,14,6,4,22,'#7a4c22'); px(x,6,4,20,6,it.c1); px(x,8,5,16,3,it.c2); }
+      else if (it.slot==='feet') { px(x,4,16,11,10,it.c1); px(x,17,16,11,10,it.c1); px(x,4,23,11,3,it.c2); px(x,17,23,11,3,it.c2); }
+      else { px(x,4,10,24,14,it.c1); px(x,6,12,20,5,it.c2); }
+    } else if (it.type === 'bg') {
+      px(x,0,0,32,32,it.c1);
+      for(let i=0;i<16;i++) px(x,(i*11)%28,(i*15)%28,4,3,it.c2);
+    } else {
+      // Polished shaded generic pixel block
+      px(x,0,0,32,32,it.c1); px(x,2,2,28,28,it.c2); px(x,4,4,24,24,it.c1);
+      px(x,0,0,32,2,'rgba(255,255,255,0.45)'); px(x,0,29,32,3,'rgba(0,0,0,0.28)');
+      px(x,5,5,6,4,'rgba(255,255,255,0.45)');
+      if (it.glow) { px(x,12,12,8,8,it.c2); }
+    }
+    SPRITES[id] = c;
+  });
 }
 
-#canvas {
-	display: block;
+// =========================================================================
+// 4. GAME STATE, DUAL-MODE FIREBASE & STRICT LOCK GUARDS
+// =========================================================================
+const SAVE_KEY = 'growingss_save_v2';
+const CFG_KEY = 'growingss_fb_cfg_v1';
+
+let mode = 'title'; // title | worldselect | play
+let isOnline = false;
+let fb = null; // { app, auth, db, mods, uid, unsubs:[] }
+let offlineRole = 'owner'; // 'owner' | 'access' | 'visitor' (OFFLINE ONLY)
+let weather = 'sunny';
+let zoom = 1.25;
+let invTab = 'all';
+let invQuery = '';
+let selectedHotbarId = 'fist';
+let selectedDetailId = 'fist';
+let remotePlayers = {}; // uid => lerped player state
+let lastNetSend = 0;
+
+const profile = {
+  name: 'AlpinnDev',
+  gems: 10000, // 10,000 starting Gems!
+  skin: 0,
+  hair: 0,
+  dailyClaimed: '',
+  equipped: { wings:null, hat:null, face:null, cape:null, body:null, hand:null, feet:null },
+  inv: {
+    fist: 1, wrench: 1,
+    dirt: 30, grass: 20, rock: 15, wood: 25, platform: 15, brick: 15, glass: 10, sign: 3, torch: 4,
+    dirt_seed: 10, grass_seed: 6, rock_seed: 6, lava_seed: 4, wood_seed: 5,
+    angel_wings: 1, pickaxe: 1, crown: 1,
+  }
+};
+
+let allWorlds = {};
+let world = null;
+let damageMap = {};
+let dropGemsList = [];
+let dropItemsList = [];
+let particles = [];
+let floatTexts = [];
+let npcs = [];
+let pointerTile = null;
+let punchCooldown = 0;
+let checkpoint = null; // { tx, ty }
+let lavaHits = 0;
+let entryTimer = null;
+let clouds = Array.from({length: 10}, (_, i) => ({ x: i*210+Math.random()*120, y: 36+Math.random()*140, w: 68+Math.random()*82, s: 7+Math.random()*12 }));
+
+const player = {
+  x: 0, y: 0, vx: 0, vy: 0, w: 22, h: 30,
+  dir: 1, onGround: false, jumpsLeft: 1,
+  punchTimer: 0, walkPhase: 0, blinkTimer: 0, invuln: 0,
+  speech: '', speechTimer: 0, emote: '', emoteTimer: 0,
+};
+const keys = { left:false, right:false, down:false, jump:false, punch:false };
+
+function hashStr(str) {
+  let h = 2166136261 >>> 0;
+  for (let i=0;i<str.length;i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+function makeRng(seed) {
+  let s = seed >>> 0;
+  return () => { s = (Math.imul(1664525, s) + 1013904223) >>> 0; return s / 4294967296; };
 }
 
-#canvas:focus {
-	outline: none;
+function getEffectiveUid() {
+  if (isOnline && fb?.uid) return fb.uid;
+  if (offlineRole === 'access') return 'OFFLINE_ACCESS_FRIEND';
+  if (offlineRole === 'visitor') return 'OFFLINE_VISITOR';
+  return 'LOCAL_OWNER';
 }
 
-#status, #status-splash, #status-progress {
-	position: absolute;
-	left: 0;
-	right: 0;
+function createBaseWorld(name) {
+  name = (name || 'START').toUpperCase().replace(/[^A-Z0-9_]/g,'').slice(0,16) || 'START';
+  const tiles = Array.from({length: WORLD_H}, () => Array(WORLD_W).fill(null));
+  const bg    = Array.from({length: WORLD_H}, () => Array(WORLD_W).fill(null));
+  const trees = {};
+  const signs = {};
+  const vending = {};
+  const rng = makeRng(hashStr(name));
+  const doorX = Math.floor(WORLD_W / 2);
+
+  // Authentic Growtopia structure:
+  // y=0..23 open sky | door at (doorX, 23) | bedrock at (doorX, 24)
+  // y=24..53 dual-layer dirt + cave_bg + rock pockets + lava at y=50..53
+  // y=54..59 solid 6-row permanent bedrock floor
+  for (let y = 24; y < WORLD_H; y++) {
+    for (let x = 0; x < WORLD_W; x++) {
+      if (y >= BEDROCK_Y) {
+        tiles[y][x] = 'bedrock';
+      } else {
+        bg[y][x] = 'cave_bg';
+        if (y === 24) tiles[y][x] = 'dirt';
+        else if (y >= 50 && rng() < 0.58) tiles[y][x] = 'lava';
+        else if (rng() < 0.13) tiles[y][x] = 'rock';
+        else tiles[y][x] = 'dirt';
+      }
+    }
+  }
+  tiles[DOOR_Y][doorX] = 'main_door';
+  tiles[DOOR_Y + 1][doorX] = 'bedrock'; // Permanent bedrock under Main Door!
+
+  let lock = null;
+  let wx = 'sunny';
+  const now = Date.now();
+
+  if (name === 'START') {
+    tiles[DOOR_Y][doorX - 3] = 'sign';
+    signs[`${doorX-3},${DOOR_Y}`] = 'Welcome to GROW WORLD! Try Dirt+Rock=Grass!';
+    for (let x=doorX-7; x<=doorX-4; x++) tiles[DOOR_Y-3][x] = 'platform';
+    for (let x=doorX+4; x<=doorX+7; x++) tiles[DOOR_Y-3][x] = 'platform';
+    trees[`${doorX+5},${DOOR_Y}`] = { seed:'wood_seed', plantedAt:now-12000, grow:10 };
+    trees[`${doorX+7},${DOOR_Y}`] = { seed:'grass_seed', plantedAt:now-6000, grow:9 };
+    tiles[DOOR_Y][doorX+2] = 'torch';
+  } else if (name === 'FARM') {
+    for (let x=12; x<WORLD_W-12; x+=3) {
+      if (Math.abs(x-doorX) <= 2) continue;
+      tiles[DOOR_Y-3][x] = 'platform'; tiles[DOOR_Y-3][x+1] = 'platform';
+      trees[`${x},${DOOR_Y}`] = { seed: x%2===0?'sugar_cane_seed':'pepper_tree_seed', plantedAt:now-16000, grow:10 };
+    }
+    tiles[DOOR_Y][doorX-2] = 'sign'; signs[`${doorX-2},${DOOR_Y}`] = 'FARM WORLD — Punch glowing trees!';
+  } else if (name === 'TRADE') {
+    for (let x=doorX-20; x<=doorX+20; x++) tiles[24][x] = (x===doorX?'bedrock':'checker');
+    for (const bx of [doorX-12, doorX+8]) {
+      tiles[DOOR_Y][bx] = 'display_box'; tiles[DOOR_Y][bx+2] = 'vending';
+      tiles[DOOR_Y-4][bx+1] = 'chandelier';
+      vending[`${bx+2},${DOOR_Y}`] = { ownerUid:'SYSTEM_ADMIN_BOT', itemId:'pickaxe', priceCurrency:'gems', priceAmount:250, stock:50 };
+    }
+    tiles[DOOR_Y][doorX-3] = 'sign'; signs[`${doorX-3},${DOOR_Y}`] = 'TRADE HUB — Check Vending Machines!';
+  } else if (name === 'LOCKED') {
+    lock = {
+      type:'world_lock', ownerUid:'SYSTEM_ADMIN_BOT', ownerName:'Admin_Bot',
+      x: doorX+2, y: DOOR_Y-2, accessList:{}, publicWorld:false, disableDrop:true, permanentLock:true
+    };
+    tiles[DOOR_Y-2][doorX+2] = 'world_lock';
+    for (let x=doorX-6; x<=doorX+6; x++) if (x!==doorX) tiles[24][x] = x%2===0?'gold':'diamond_block';
+    tiles[DOOR_Y-4][doorX-4] = 'chandelier'; tiles[DOOR_Y-4][doorX+4] = 'chandelier';
+    tiles[DOOR_Y][doorX+4] = 'vending';
+    tiles[DOOR_Y][doorX-4] = 'wx_night';
+    tiles[DOOR_Y][doorX-2] = 'sign'; signs[`${doorX-2},${DOOR_Y}`] = 'LOCKED DEMO — Try breaking blocks or WL!';
+    vending[`${doorX+4},${DOOR_Y}`] = { ownerUid:'SYSTEM_ADMIN_BOT', itemId:'angel_wings', priceCurrency:'gems', priceAmount:400, stock:10 };
+  } else if (name === 'PARKOUR') {
+    const steps = [[doorX+4,21],[doorX+9,19],[doorX+14,17],[doorX+19,15],[doorX+14,12],[doorX+9,10],[doorX+15,8]];
+    steps.forEach(([sx,sy], i) => {
+      tiles[sy][sx] = i%2===0?'spring':'platform'; tiles[sy][sx+1] = 'ice'; tiles[sy][sx+2] = 'platform';
+    });
+    tiles[22][doorX+6] = 'spikes'; tiles[22][doorX+11] = 'spikes';
+    tiles[7][doorX+16] = 'checkpoint';
+    tiles[7][doorX+18] = 'gold';
+    tiles[DOOR_Y][doorX-2] = 'sign'; signs[`${doorX-2},${DOOR_Y}`] = 'PARKOUR — Reach the golden peak!';
+  } else if (name === 'SHOWROOM') {
+    const showIds = Object.keys(ITEMS).filter(k => !ITEMS[k].unbreakable && ITEMS[k].type !== 'seed' && ITEMS[k].type !== 'tool' && ITEMS[k].type !== 'wear');
+    let sx = 12, sy = DOOR_Y - 1;
+    for (const id of showIds) {
+      if (sy < 12) break;
+      tiles[sy][sx] = id;
+      sx += 2; if (sx > WORLD_W - 14) { sx = 12; sy -= 2; }
+    }
+    tiles[DOOR_Y][doorX-2] = 'sign'; signs[`${doorX-2},${DOOR_Y}`] = 'SHOWROOM — 76+ Procedural Items!';
+  }
+
+  return {
+    name, tiles, bg, trees, signs, vending, doorX, doorY: DOOR_Y,
+    weather: wx, lock, areaLocks: {}, tileLockOwner: {}, chests: {},
+  };
 }
 
-#status, #status-splash {
-	top: 0;
-	bottom: 0;
+// Central strict permission guards (mirroring database.rules.json)
+function getRoleInWorld() {
+  if (!world) return 'public';
+  const uid = getEffectiveUid();
+  if (world.lock) {
+    if (world.lock.ownerUid === uid) return 'owner';
+    if (world.lock.accessList && world.lock.accessList[uid]) return 'access';
+    if (world.lock.publicWorld) return 'public';
+    return 'visitor';
+  }
+  return 'public';
+}
+function isProtectedCoord(tx, ty) {
+  if (!world) return true;
+  if (ty >= BEDROCK_Y || ty < 0 || tx < 0 || tx >= WORLD_W) return true;
+  if (tx === world.doorX && (ty === world.doorY || ty === world.doorY + 1)) return true;
+  return false;
+}
+function canModifyTile(tx, ty) {
+  if (!world || isProtectedCoord(tx, ty)) return { ok:false, msg:'Unbreakable!' };
+  const fg = world.tiles[ty]?.[tx];
+  if (fg === 'bedrock' || fg === 'main_door') return { ok:false, msg:'Unbreakable!' };
+  if (LOCK_TYPES.has(fg)) return { ok:false, msg:'This lock cannot be broken!' };
+
+  const uid = getEffectiveUid();
+  if (world.lock) {
+    const isOwn = world.lock.ownerUid === uid;
+    const isAcc = !!(world.lock.accessList && world.lock.accessList[uid]);
+    if (!isOwn && !isAcc && !world.lock.publicWorld) {
+      return { ok:false, msg:`Locked by ${world.lock.ownerName}!` };
+    }
+  }
+  const alId = world.tileLockOwner?.[`${tx},${ty}`];
+  if (alId && world.areaLocks?.[alId]) {
+    const al = world.areaLocks[alId];
+    const isOwn = al.ownerUid === uid;
+    const isAcc = !!(al.accessList && al.accessList[uid]);
+    if (!isOwn && !isAcc) return { ok:false, msg:`Area Locked by ${al.ownerName}!` };
+  }
+  return { ok:true };
 }
 
-#status {
-	background-color: #242424;
-	display: flex;
-	flex-direction: column;
-	justify-content: center;
-	align-items: center;
-	visibility: hidden;
+function spawnNPCs(wName) {
+  npcs = [];
+  // Client-side only NPCs (never written to Firebase players node)
+  const list = wName === 'TRADE'
+    ? [
+        { name:'TraderPro', x:42, hat:'crown', wings:'golden_wings', hand:'royal_sword', lines:['Selling WL 1k!','Check Vending!','Nice set bro!'] },
+        { name:'BellaGT', x:56, hat:'halo', wings:'fairy_wings', hand:'emerald_staff', lines:['Welcome to TRADE!','Buying Chandelier!'] },
+      ]
+    : wName === 'LOCKED'
+    ? [{ name:'Admin_Bot', x:53, hat:'crown', wings:'angel_wings', hand:'emerald_staff', lines:['This world is LOCKED!','Try breaking the WL!'] }]
+    : [
+        { name:'NoobGuide', x:46, hat:'wizard_hat', wings:null, hand:'pickaxe', lines:['Welcome to GROW WORLD!','Dirt + Rock = Grass!'] },
+        { name:'WingedAce', x:55, hat:'halo', wings:'angel_wings', hand:'royal_sword', lines:['You got 10k Gems!','Buy a WL in Store!'] },
+      ];
+  list.forEach((p, i) => npcs.push({
+    ...p, id:'npc_'+i, x: p.x*T, y:(DOOR_Y-1)*T, vx:0, vy:0, dir:1, skin:i%4, hair:i%5,
+    onGround:false, walkTimer:1+Math.random()*2, chatTimer:3+Math.random()*5, speech:'', speechTimer:0, walkPhase:0, punchTimer:0
+  }));
 }
 
-#status-splash {
-	max-height: 100%;
-	max-width: 100%;
-	margin: auto;
+function showEntryBanner(text) {
+  const b = document.getElementById('entryBanner');
+  b.textContent = text; b.classList.remove('hidden'); b.style.opacity = '1';
+  clearTimeout(entryTimer);
+  entryTimer = setTimeout(() => { b.style.opacity = '0'; setTimeout(() => b.classList.add('hidden'), 420); }, 3200);
 }
 
-#status-progress, #status-notice {
-	display: none;
+function loadWorld(name) {
+  name = (name || 'START').toUpperCase().replace(/[^A-Z0-9_]/g,'').slice(0,16) || 'START';
+  cleanupOnlineWorld();
+  if (!allWorlds[name]) allWorlds[name] = createBaseWorld(name);
+  world = allWorlds[name];
+  weather = world.weather || 'sunny';
+  checkpoint = null; lavaHits = 0;
+  player.x = world.doorX * T + 5;
+  player.y = world.doorY * T;
+  player.vx = 0; player.vy = 0;
+  dropGemsList = []; dropItemsList = []; particles = []; floatTexts = []; damageMap = {}; remotePlayers = {};
+  spawnNPCs(name);
+  updateHUD();
+  AudioFX.warp();
+  const lockStr = world.lock ? `(${world.lock.type==='world_lock'?'WL':world.lock.type.toUpperCase()}) — Owned by ${world.lock.ownerName}` : 'Unlocked World';
+  showEntryBanner(`Entered ${name} ${lockStr}`);
+  addChat(`Entered ${name} • ${lockStr}`, '#8dff95');
+  if (isOnline && fb) subscribeOnlineWorld(name);
+  saveLocal();
 }
 
-#status-progress {
-	bottom: 10%;
-	width: 50%;
-	margin: 0 auto;
+function saveLocal() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ profile, allWorlds })); } catch (_) {}
+}
+function loadLocal() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY); if (!raw) return;
+    const d = JSON.parse(raw);
+    if (d.profile) Object.assign(profile, d.profile);
+    if (d.allWorlds) allWorlds = d.allWorlds;
+    document.getElementById('playerNameInput').value = profile.name || 'AlpinnDev';
+  } catch (_) {}
 }
 
-#status-notice {
-	background-color: #5b3943;
-	border-radius: 0.5rem;
-	border: 1px solid #9b3943;
-	color: #e0e0e0;
-	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
-	line-height: 1.3;
-	margin: 0 2rem;
-	overflow: hidden;
-	padding: 1rem;
-	text-align: center;
-	z-index: 1;
+// =========================================================================
+// 5. OPTIONAL FIREBASE RTDB v11 MULTIPLAYER ADAPTER
+// =========================================================================
+function cleanupOnlineWorld() {
+  if (!fb) return;
+  while (fb.unsubs.length) { const fn = fb.unsubs.pop(); try { fn(); } catch (_) {} }
 }
-		</style>
-		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
-<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+async function connectFirebase(cfg) {
+  try {
+    const [{ initializeApp }, authMod, dbMod] = await Promise.all([
+      import(`https://www.gstatic.com/firebasejs/${FIREBASE_VER}/firebase-app.js`),
+      import(`https://www.gstatic.com/firebasejs/${FIREBASE_VER}/firebase-auth.js`),
+      import(`https://www.gstatic.com/firebasejs/${FIREBASE_VER}/firebase-database.js`),
+    ]);
+    const app = initializeApp(cfg);
+    const auth = authMod.getAuth(app);
+    const db = dbMod.getDatabase(app);
+    const cred = await authMod.signInAnonymously(auth);
+    fb = { app, auth, db, mods: { ...authMod, ...dbMod }, uid: cred.user.uid, unsubs: [] };
+    isOnline = true;
+    localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+    // Claim public profile
+    await dbMod.set(dbMod.ref(db, `publicProfiles/${fb.uid}`), {
+      displayName: profile.name, equipped: profile.equipped, lastSeen: dbMod.serverTimestamp()
+    });
+    updateConnUI();
+    addChat(`Connected ONLINE • Firebase!`, '#6bff7c');
+    if (mode === 'play' && world) subscribeOnlineWorld(world.name);
+    return true;
+  } catch (err) {
+    isOnline = false; fb = null;
+    updateConnUI();
+    addChat(`Online failed, running OFFLINE (${err.message || err})`, '#ff9d9d');
+    return false;
+  }
+}
+function subscribeOnlineWorld(wName) {
+  if (!isOnline || !fb) return;
+  const { db, mods, uid } = fb;
+  const pRef = mods.ref(db, `worlds/${wName}/players/${uid}`);
+  mods.onDisconnect(pRef).remove().catch(() => {});
+  const tRef = mods.ref(db, `worlds/${wName}/tiles`);
+  fb.unsubs.push(mods.onValue(tRef, (snap) => {
+    const val = snap.val() || {};
+    Object.entries(val).forEach(([k, d]) => {
+      const [tx, ty] = k.split('_').map(Number);
+      if (tx>=0 && tx<WORLD_W && ty>=0 && ty<WORLD_H) {
+        if (d.fg !== undefined) world.tiles[ty][tx] = d.fg || null;
+        if (d.bg !== undefined) world.bg[ty][tx] = d.bg || null;
+        if (d.signText !== undefined) world.signs[`${tx},${ty}`] = d.signText;
+      }
+    });
+  }));
+  const plRef = mods.ref(db, `worlds/${wName}/players`);
+  fb.unsubs.push(mods.onValue(plRef, (snap) => {
+    const val = snap.val() || {};
+    Object.keys(val).forEach(k => {
+      if (k === uid) return;
+      if (!remotePlayers[k]) remotePlayers[k] = { ...val[k], tx: val[k].x, ty: val[k].y };
+      else Object.assign(remotePlayers[k], { ...val[k], tx: val[k].x, ty: val[k].y });
+    });
+    Object.keys(remotePlayers).forEach(k => { if (!val[k]) delete remotePlayers[k]; });
+  }));
+  const cRef = mods.query(mods.ref(db, `worlds/${wName}/chat`), mods.limitToLast(40));
+  fb.unsubs.push(mods.onChildAdded(cRef, (snap) => {
+    const m = snap.val(); if (m && m.uid !== uid) addChat(`${m.name}: ${m.text}`, '#fff');
+  }));
+}
+function pushTileOnline(tx, ty, data) {
+  if (!isOnline || !fb || !world) return;
+  const { db, mods } = fb;
+  mods.set(mods.ref(db, `worlds/${world.name}/tiles/${tx}_${ty}`), data).catch(() => {
+    AudioFX.deny(); addFloat(tx*T+16, ty*T, 'Server rejected: Locked!', '#ff6b6b');
+  });
+}
+function updateConnUI() {
+  const b = document.getElementById('titleConnBadge');
+  b.className = 'conn-badge ' + (isOnline ? 'conn-online' : 'conn-offline');
+  b.lastChild.textContent = isOnline ? 'ONLINE • Firebase' : 'OFFLINE • Local';
+  document.getElementById('hudPingDot').textContent = isOnline ? '● Online' : '● Local';
+  document.getElementById('hudPingDot').style.color = isOnline ? '#6bff7c' : '#ffe46b';
+}
 
-	</head>
-	<body>
-		<canvas id="canvas">
-			Your browser does not support the canvas tag.
-		</canvas>
+// =========================================================================
+// 6. UI, HUD, STORE (WL = 1,000 GEMS), WARDROBE, RECIPES & MODALS
+// =========================================================================
+function updateHUD() {
+  document.getElementById('hudPlayerName').textContent = profile.name;
+  document.getElementById('hudGems').textContent = Math.floor(profile.gems).toLocaleString('en-US');
+  const role = getRoleInWorld();
+  const rp = document.getElementById('hudRolePill');
+  rp.className = 'role-pill role-' + role;
+  rp.textContent = role.toUpperCase();
+  if (world) {
+    const lStr = world.lock ? `🔒 ${world.lock.ownerName}` : 'UNLOCKED';
+    document.getElementById('worldBanner').textContent = `🌍 ${world.name} • ${lStr}`;
+  }
+}
 
-		<noscript>
-			Your browser does not support JavaScript.
-		</noscript>
+function addChat(text, color='#fff') {
+  const box = document.getElementById('chatLogBox');
+  const div = document.createElement('div');
+  div.className = 'chat-line'; div.style.color = color; div.textContent = text;
+  box.appendChild(div);
+  while (box.children.length > 40) box.removeChild(box.firstChild);
+  box.scrollTop = box.scrollHeight;
+}
+function addItem(id, qty=1) {
+  profile.inv[id] = (profile.inv[id] || 0) + qty;
+  if (profile.inv[id] <= 0 && id !== 'fist' && id !== 'wrench') {
+    delete profile.inv[id];
+    if (selectedHotbarId === id) selectedHotbarId = 'fist';
+  }
+  renderInventory();
+}
+function isEquipped(id) { return Object.values(profile.equipped).includes(id); }
 
-		<div id="status">
-			<img id="status-splash" src="index.png" alt="">
-			<progress id="status-progress"></progress>
-			<div id="status-notice"></div>
-		</div>
+function renderInventory() {
+  const hotbar = document.getElementById('hotbarRow');
+  const fullGrid = document.getElementById('invFullGrid');
+  hotbar.innerHTML = ''; fullGrid.innerHTML = '';
 
-		<script src="index.js"></script>
-		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":9344,"index.wasm":35376909},"focusCanvas":true,"gdextensionLibs":[]};
-const GODOT_THREADS_ENABLED = false;
-const engine = new Engine(GODOT_CONFIG);
+  const hotbarIds = ['fist','wrench'];
+  const allIds = Object.keys(profile.inv).filter(id => id!=='fist' && id!=='wrench' && ITEMS[id]);
+  for (const id of allIds) { if (hotbarIds.length >= 8) break; if (ITEMS[id].cat !== 'wear') hotbarIds.push(id); }
+  if (!hotbarIds.includes(selectedHotbarId) && profile.inv[selectedHotbarId]) hotbarIds.push(selectedHotbarId);
 
-(function () {
-	const statusOverlay = document.getElementById('status');
-	const statusProgress = document.getElementById('status-progress');
-	const statusNotice = document.getElementById('status-notice');
+  const mkSlot = (id, isHot) => {
+    const s = document.createElement('div');
+    s.className = 'inv-slot' + ((isHot?selectedHotbarId:selectedDetailId)===id?' selected':'') + (isEquipped(id)?' equipped':'');
+    const c = document.createElement('canvas'); c.width=32; c.height=32;
+    if (SPRITES[id]) c.getContext('2d').drawImage(SPRITES[id],0,0);
+    s.appendChild(c);
+    if (id!=='fist' && id!=='wrench') {
+      const q = document.createElement('span'); q.className='inv-qty'; q.textContent = profile.inv[id]; s.appendChild(q);
+    }
+    s.addEventListener('click', () => {
+      AudioFX.tap();
+      selectedDetailId = id;
+      if (ITEMS[id].type !== 'wear') selectedHotbarId = id;
+      renderInventory();
+      document.getElementById('btnPunch').textContent = id==='wrench'?'🔧':(ITEMS[id].type==='seed'?'🌱':(id==='fist'?'✊':'🧱'));
+    });
+    return s;
+  };
+  hotbarIds.forEach(id => hotbar.appendChild(mkSlot(id, true)));
 
-	let initializing = true;
-	let statusMode = '';
+  ['fist','wrench',...allIds].filter(id => {
+    const it = ITEMS[id]; if (!it) return false;
+    if (invTab !== 'all' && it.cat !== invTab) return false;
+    if (invQuery && !it.name.toLowerCase().includes(invQuery)) return false;
+    return true;
+  }).forEach(id => fullGrid.appendChild(mkSlot(id, false)));
 
-	function setStatusMode(mode) {
-		if (statusMode === mode || !initializing) {
-			return;
-		}
-		if (mode === 'hidden') {
-			statusOverlay.remove();
-			initializing = false;
-			return;
-		}
-		statusOverlay.style.visibility = 'visible';
-		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
-		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
-		statusMode = mode;
-	}
+  const d = ITEMS[selectedDetailId] || ITEMS.fist;
+  document.getElementById('invDetailName').textContent = d.name + (isEquipped(d.id)?' (Equipped)':'');
+  document.getElementById('invDetailDesc').textContent = d.desc;
+  document.getElementById('btnInvAction').textContent = d.type==='wear' ? (isEquipped(d.id)?'Unequip':'Equip') : 'Hold';
+  document.getElementById('btnInvTrash').classList.toggle('hidden', d.id==='fist' || d.id==='wrench');
+}
 
-	function setStatusNotice(text) {
-		while (statusNotice.lastChild) {
-			statusNotice.removeChild(statusNotice.lastChild);
-		}
-		const lines = text.split('\n');
-		lines.forEach((line) => {
-			statusNotice.appendChild(document.createTextNode(line));
-			statusNotice.appendChild(document.createElement('br'));
-		});
-	}
+function openModal(title, fn) {
+  document.getElementById('modalTitle').textContent = title;
+  const b = document.getElementById('modalBody'); b.innerHTML = ''; fn(b);
+  document.getElementById('modalBackdrop').classList.remove('hidden');
+}
+function closeModal() { document.getElementById('modalBackdrop').classList.add('hidden'); }
 
-	function displayFailureNotice(err) {
-		console.error(err);
-		if (err instanceof Error) {
-			setStatusNotice(err.message);
-		} else if (typeof err === 'string') {
-			setStatusNotice(err);
-		} else {
-			setStatusNotice('An unknown error occured');
-		}
-		setStatusMode('notice');
-		initializing = false;
-	}
+function renderWorldCards() {
+  const g = document.getElementById('worldPresetGrid'); g.innerHTML = '';
+  const presets = [
+    ['START','gt-btn-green','Welcome Hub'],
+    ['FARM','gt-btn-blue','Splicing Rows'],
+    ['TRADE','gt-btn-gold','Vending Market'],
+    ['LOCKED','gt-btn-red','🔒 Admin_Bot WL'],
+    ['PARKOUR','gt-btn-purple','Sky Course'],
+    ['SHOWROOM','gt-btn-blue','76+ Items'],
+  ];
+  presets.forEach(([w, cls, sub]) => {
+    const c = document.createElement('div'); c.className = `gt-btn ${cls} world-card`;
+    c.innerHTML = `<div style="font-size:14px;">${w}</div><div style="font-size:10px;opacity:0.9;">${sub}</div>`;
+    c.addEventListener('click', () => { AudioFX.unlock(); loadWorld(w); showScreen('play'); renderInventory(); });
+    g.appendChild(c);
+  });
+}
 
-	const missing = Engine.getMissingFeatures({
-		threads: GODOT_THREADS_ENABLED,
-	});
+function openStoreModal(activeTab='LOCKS') {
+  openModal('🛒 GROW WORLD Store (WL = 1,000 Gems)', (body) => {
+    const top = document.createElement('div');
+    top.style.cssText = 'display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;';
+    top.innerHTML = `<span class="gt-text-sm tabular" style="color:#ffe46b;font-size:14px;">💎 ${Math.floor(profile.gems).toLocaleString('en-US')} Gems</span>`;
+    const daily = document.createElement('button');
+    daily.className = 'gt-btn gt-btn-green'; daily.style.cssText='padding:4px 9px;font-size:11px;';
+    const today = new Date().toISOString().slice(0,10);
+    daily.textContent = profile.dailyClaimed === today ? '✓ Daily Claimed' : '🎁 Daily +500 Gems';
+    daily.addEventListener('click', () => {
+      if (profile.dailyClaimed === today) return;
+      profile.dailyClaimed = today; profile.gems += 500; AudioFX.harvest(); updateHUD(); saveLocal();
+      addChat('Claimed +500 Daily Free Gems!', '#8dff95'); openStoreModal(activeTab);
+    });
+    top.appendChild(daily); body.appendChild(top);
 
-	if (missing.length !== 0) {
-		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
-			// There's a chance that installing the service worker would fix the issue
-			Promise.race([
-				navigator.serviceWorker.getRegistration().then((registration) => {
-					if (registration != null) {
-						return Promise.reject(new Error('Service worker already exists.'));
-					}
-					return registration;
-				}).then(() => engine.installServiceWorker()),
-				// For some reason, `getRegistration()` can stall
-				new Promise((resolve) => {
-					setTimeout(() => resolve(), 2000);
-				}),
-			]).catch((err) => {
-				console.error('Error while registering service worker:', err);
-			}).then(() => {
-				window.location.reload();
-			});
-		} else {
-			// Display the message as usual
-			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
-			displayFailureNotice(missingMsg + missing.join('\n'));
-		}
-	} else {
-		setStatusMode('progress');
-		engine.startGame({
-			'onProgress': function (current, total) {
-				if (current > 0 && total > 0) {
-					statusProgress.value = current;
-					statusProgress.max = total;
-				} else {
-					statusProgress.removeAttribute('value');
-					statusProgress.removeAttribute('max');
-				}
-			},
-		}).then(() => {
-			setStatusMode('hidden');
-		}, displayFailureNotice);
-	}
-}());
-		</script>
-	</body>
+    const tabs = document.createElement('div'); tabs.style.cssText='display:flex;gap:4px;flex-wrap:wrap;';
+    ['LOCKS','PACKS','UTILITY','WEARABLES'].forEach(t => {
+      const tb = document.createElement('button');
+      tb.className = 'gt-btn ' + (activeTab===t?'gt-btn-gold':'gt-btn-blue');
+      tb.style.cssText='padding:4px 9px;font-size:11px;'; tb.textContent = t;
+      tb.addEventListener('click', () => openStoreModal(t)); tabs.appendChild(tb);
+    });
+    body.appendChild(tabs);
+
+    const catalog = {
+      LOCKS: [
+        { id:'small_lock', label:'Small Lock (SL)', qty:1, price:50, desc:'Locks 10 connected tiles.' },
+        { id:'big_lock', label:'Big Lock (BL)', qty:1, price:200, desc:'Locks 48 connected tiles.' },
+        { id:'huge_lock', label:'Huge Lock (HL)', qty:1, price:500, desc:'Locks 200 connected tiles.' },
+        { id:'world_lock', label:'World Lock (WL)', qty:1, price:1000, desc:'Locks entire world!' },
+      ],
+      PACKS: [
+        { id:'pack_start', icon:'dirt_seed', label:'Starter Seed Pack', price:250, desc:'10x Dirt/Grass/Rock/Wood seeds', custom:()=>{ ['dirt_seed','grass_seed','rock_seed','wood_seed'].forEach(i=>addItem(i,10)); } },
+        { id:'pack_farm', icon:'chandelier', label:'Farmable Pack', price:1200, desc:'5x Sugar Cane/Pepper/Fish Tank/Laser/Chandelier', custom:()=>{ ['sugar_cane','pepper_tree','fish_tank','laser_grid','chandelier'].forEach(i=>addItem(i,5)); } },
+        { id:'pack_build', icon:'brick', label:'Builder Pack', price:600, desc:'20x Brick/Marble/Glass/Platform', custom:()=>{ ['brick','marble','glass','platform'].forEach(i=>addItem(i,20)); } },
+        { id:'pack_neon', icon:'neon_cyan', label:'Neon & City Pack', price:800, desc:'10x Neon Cyan/Pink/Green/Checker', custom:()=>{ ['neon_cyan','neon_pink','neon_green','checker'].forEach(i=>addItem(i,10)); } },
+        { id:'pack_wx', icon:'wx_night', label:'Weather Pack', price:1500, desc:'All 5 Weather Machines', custom:()=>{ ['wx_sunny','wx_night','wx_rain','wx_snow','wx_sunset'].forEach(i=>addItem(i,1)); } },
+      ],
+      UTILITY: [
+        { id:'vending', label:'Vending Machine', qty:1, price:800 },
+        { id:'display_box', label:'Display Box', qty:2, price:300 },
+        { id:'chest', label:'Storage Chest', qty:1, price:400 },
+        { id:'portal_door', label:'Portal Door', qty:2, price:350 },
+        { id:'sign', label:'Sign x5', qty:5, price:150 },
+        { id:'board', label:'Bulletin Board', qty:1, price:200 },
+        { id:'wx_night', label:'Weather: Night', qty:1, price:400 },
+        { id:'wx_rain', label:'Weather: Rain', qty:1, price:400 },
+        { id:'wx_snow', label:'Weather: Snow', qty:1, price:400 },
+        { id:'wx_sunset', label:'Weather: Sunset', qty:1, price:400 },
+      ],
+      WEARABLES: WEARS.map(([id,name],i)=>({ id, label:name, qty:1, price: 300 + (i%4)*250 })),
+    };
+
+    if (activeTab === 'LOCKS') {
+      const conv = document.createElement('div');
+      conv.style.cssText='display:flex;gap:5px;flex-wrap:wrap;background:rgba(9,28,48,0.7);padding:7px;border-radius:8px;border:1.5px solid #5bb8eb;';
+      const mkConv = (txt, fn) => { const b=document.createElement('button'); b.className='gt-btn gt-btn-purple'; b.style.cssText='padding:4px 8px;font-size:10px;'; b.textContent=txt; b.onclick=()=>{fn();saveLocal();openStoreModal('LOCKS');}; return b; };
+      conv.appendChild(mkConv('100 WL → 1 DL', ()=>{ if((profile.inv.world_lock||0)>=100){addItem('world_lock',-100);addItem('diamond_lock',1);AudioFX.lock();} else addChat('Need 100 WL!','#ff8a8a'); }));
+      conv.appendChild(mkConv('1 DL → 100 WL', ()=>{ if((profile.inv.diamond_lock||0)>=1){addItem('diamond_lock',-1);addItem('world_lock',100);AudioFX.lock();} else addChat('Need 1 DL!','#ff8a8a'); }));
+      conv.appendChild(mkConv('100 DL → 1 BGL', ()=>{ if((profile.inv.diamond_lock||0)>=100){addItem('diamond_lock',-100);addItem('blue_gem_lock',1);AudioFX.lock();} else addChat('Need 100 DL!','#ff8a8a'); }));
+      conv.appendChild(mkConv('1 BGL → 100 DL', ()=>{ if((profile.inv.blue_gem_lock||0)>=1){addItem('blue_gem_lock',-1);addItem('diamond_lock',100);AudioFX.lock();} else addChat('Need 1 BGL!','#ff8a8a'); }));
+      body.appendChild(conv);
+    }
+
+    (catalog[activeTab]||[]).forEach(s => {
+      const row = document.createElement('div'); row.className='store-item';
+      const left = document.createElement('div'); left.className='store-item-left';
+      const c = document.createElement('canvas'); c.width=32; c.height=32;
+      const sp = SPRITES[s.icon || s.id]; if (sp) c.getContext('2d').drawImage(sp,0,0);
+      left.appendChild(c);
+      const info = document.createElement('div');
+      info.innerHTML = `<div class="gt-text-sm" style="font-size:12px;">${s.label}</div><div style="font-size:10px;color:#b8e6ff;">${s.desc || ITEMS[s.id]?.desc || ''}</div>`;
+      left.appendChild(info); row.appendChild(left);
+      const buy = document.createElement('button'); buy.className='gt-btn gt-btn-green tabular';
+      buy.style.cssText='padding:5px 9px;font-size:11px;white-space:nowrap;'; buy.textContent=`💎 ${s.price.toLocaleString('en-US')}`;
+      buy.addEventListener('click', () => {
+        AudioFX.unlock();
+        if (profile.gems < s.price) { AudioFX.deny(); addChat('Not enough Gems!', '#ff7a7a'); return; }
+        profile.gems -= s.price;
+        if (s.custom) s.custom(); else addItem(s.id, s.qty||1);
+        AudioFX.harvest(); updateHUD(); saveLocal();
+        addChat(`Purchased ${s.label}!`, '#8dff95'); openStoreModal(activeTab);
+      });
+      row.appendChild(buy); body.appendChild(row);
+    });
+  });
+}
+
+function openWardrobeModal() {
+  openModal('👕 Wardrobe & Cosmetics', (body) => {
+    const owned = WEARS.filter(([id]) => (profile.inv[id]||0) > 0);
+    body.innerHTML = `<div style="font-size:12px;color:#b8e6ff;">Owned Cosmetics (${owned.length}/14) — Tap to Equip/Unequip:</div>`;
+    const g = document.createElement('div'); g.className='grid-2';
+    owned.forEach(([id,name,slot]) => {
+      const b = document.createElement('button');
+      b.className = 'gt-btn ' + (isEquipped(id)?'gt-btn-green':'gt-btn-blue');
+      b.style.cssText='font-size:12px;justify-content:flex-start;';
+      b.textContent = (isEquipped(id)?'✓ ':'') + name;
+      b.onclick = () => {
+        profile.equipped[slot] = profile.equipped[slot]===id ? null : id;
+        AudioFX.tap(); renderInventory(); saveLocal(); openWardrobeModal();
+      };
+      g.appendChild(b);
+    });
+    if (!owned.length) g.textContent = 'Buy wearables in the Store!';
+    body.appendChild(g);
+  });
+}
+
+function openPlayersModal() {
+  openModal('👥 Players & Role', (body) => {
+    if (!isOnline) {
+      const title = document.createElement('div'); title.className='gt-text-sm'; title.style.color='#ffe26a';
+      title.textContent = 'Offline Role Simulator (Testing Lock Protection):';
+      body.appendChild(title);
+      const row = document.createElement('div'); row.style.cssText='display:flex;gap:6px;flex-wrap:wrap;';
+      [['owner','Owner (You)'],['access','Access Friend'],['visitor','Visitor (Stranger)']].forEach(([r,lbl]) => {
+        const b = document.createElement('button');
+        b.className = 'gt-btn ' + (offlineRole===r?'gt-btn-gold':'gt-btn-blue');
+        b.style.cssText='font-size:11px;'; b.textContent = lbl;
+        b.onclick = () => { offlineRole = r; updateHUD(); addChat(`Role switched to ${lbl}`, '#ffe26a'); openPlayersModal(); };
+        row.appendChild(b);
+      });
+      body.appendChild(row);
+    }
+    const list = document.createElement('div'); list.style.cssText='font-size:12px;line-height:1.6;';
+    list.textContent = `• ${profile.name} (You) — ${getRoleInWorld().toUpperCase()}`;
+    body.appendChild(list);
+    Object.values(remotePlayers).forEach(rp => {
+      const d = document.createElement('div'); d.style.fontSize='12px'; d.textContent = `• ${rp.name} (Online)`; body.appendChild(d);
+    });
+    npcs.forEach(n => {
+      const d = document.createElement('div'); d.style.cssText='font-size:12px;color:#b8e6ff;'; d.textContent = `• ${n.name} (NPC)`; body.appendChild(d);
+    });
+  });
+}
+
+function openGuideModal() {
+  openModal(`📖 Splicing Guide (${RECIPES.length} Recipes)`, (body) => {
+    RECIPES.forEach(([a,b,res]) => {
+      const r = document.createElement('div'); r.className='recipe-row';
+      const mk = id => { const c=document.createElement('canvas'); c.width=32; c.height=32; c.className='recipe-icon'; if(SPRITES[id]) c.getContext('2d').drawImage(SPRITES[id],0,0); return c; };
+      const l = document.createElement('div'); l.append(mk(a), ' ', ITEMS[a].name.replace(' Seed',''), ' + ', mk(b), ' ', ITEMS[b].name.replace(' Seed',''));
+      const rt = document.createElement('div'); rt.style.color='#ffe26a'; rt.append('= ', mk(res), ' ', ITEMS[res].name.replace(' Seed',''));
+      r.append(l, rt); body.appendChild(r);
+    });
+  });
+}
+
+function openOnlineSetupModal() {
+  openModal('🌐 Online Setup & Firebase Rules', (body) => {
+    const info = document.createElement('div'); info.style.cssText='font-size:11px;color:#cceeff;line-height:1.4;';
+    info.textContent = 'Paste your Firebase Web App config JSON to enable real-time RTDB multiplayer. Pure client + RTDB Rules protect locks, Bedrock, Main Door & chat; gem/inventory anti-cheat requires Cloud Functions.';
+    body.appendChild(info);
+    const ta = document.createElement('textarea'); ta.className='gt-input'; ta.rows=4;
+    ta.placeholder='{"apiKey":"...","authDomain":"...","databaseURL":"https://...firebaseio.com","projectId":"..."}';
+    ta.value = localStorage.getItem(CFG_KEY) || '';
+    body.appendChild(ta);
+    const btnRow = document.createElement('div'); btnRow.style.cssText='display:flex;gap:6px;flex-wrap:wrap;';
+    const conn = document.createElement('button'); conn.className='gt-btn gt-btn-green'; conn.textContent='Connect Online';
+    conn.onclick = async () => {
+      try { const cfg = JSON.parse(ta.value); await connectFirebase(cfg); closeModal(); }
+      catch (_) { addChat('Invalid Firebase JSON config!', '#ff7a7a'); }
+    };
+    const copyR = document.createElement('button'); copyR.className='gt-btn gt-btn-gold'; copyR.textContent='Copy Firebase Rules';
+    copyR.onclick = () => {
+      const tmp = document.createElement('textarea'); tmp.value = DB_RULES_JSON; document.body.appendChild(tmp);
+      tmp.select(); document.execCommand('copy'); tmp.remove();
+      addChat('Copied database.rules.json to clipboard!', '#8dff95');
+    };
+    btnRow.append(conn, copyR); body.appendChild(btnRow);
+    const pre = document.createElement('pre'); pre.className='rules-pre'; pre.textContent = DB_RULES_JSON;
+    body.appendChild(pre);
+  });
+}
+
+function openSettingsModal() {
+  openModal('⚙ Menu & Settings', (body) => {
+    const g = document.createElement('div'); g.className='grid-2';
+    const mk = (txt,cls,fn) => { const b=document.createElement('button'); b.className=`gt-btn ${cls}`; b.textContent=txt; b.onclick=fn; return b; };
+    g.appendChild(mk(AudioFX.enabled?'🔊 Audio: ON':'🔇 Audio: OFF', AudioFX.enabled?'gt-btn-green':'gt-btn-red', ()=>{ AudioFX.enabled=!AudioFX.enabled; openSettingsModal(); }));
+    g.appendChild(mk('🌐 Online Setup / Rules', 'gt-btn-blue', openOnlineSetupModal));
+    g.appendChild(mk('📖 Splicing Guide', 'gt-btn-purple', openGuideModal));
+    g.appendChild(mk('🔄 Respawn', 'gt-btn-green', ()=>{ respawnPlayer(); closeModal(); }));
+    g.appendChild(mk('💾 Export JSON', 'gt-btn-gold', ()=>{
+      const blob = new Blob([JSON.stringify({profile,allWorlds})],{type:'application/json'});
+      const a = document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='growingss_backup.json'; a.click();
+    }));
+    g.appendChild(mk('🗑 Reset World (Offline)', 'gt-btn-red', ()=>{
+      if (isOnline) { addChat('Cannot reset worlds online!','#ff8a8a'); return; }
+      allWorlds[world.name] = createBaseWorld(world.name); loadWorld(world.name); closeModal();
+    }));
+    body.appendChild(g);
+  });
+}
+
+// =========================================================================
+// 7. WORLD INTERACTION, DROPS, LOCKS & WRENCH
+// =========================================================================
+function addParticle(x, y, col, n=6) {
+  for (let i=0;i<n;i++) particles.push({ x, y, vx:(Math.random()-0.5)*140, vy:-45-Math.random()*115, life:0.38+Math.random()*0.25, size:3+Math.random()*3, color:col });
+}
+function addFloat(x, y, text, color='#fff') { floatTexts.push({ x, y, text, color, life:1.05 }); }
+function dropGems(cx, cy, amount) {
+  if (world?.lock?.disableDrop && getRoleInWorld()==='visitor') return;
+  const denoms = [[50,'#ff4a4a'],[10,'#4dff6d'],[5,'#ffe047'],[1,'#40c9ff']];
+  let left = amount;
+  for (const [val,col] of denoms) while (left >= val) {
+    dropGemsList.push({ x:cx, y:cy, vx:(Math.random()-0.5)*110, vy:-130-Math.random()*65, val, col, life:25 });
+    left -= val;
+  }
+}
+function dropItem(cx, cy, id, qty=1) {
+  if (world?.lock?.disableDrop && getRoleInWorld()==='visitor') return;
+  dropItemsList.push({ x:cx, y:cy, vx:(Math.random()-0.5)*95, vy:-115-Math.random()*50, id, qty, life:30 });
+}
+
+function respawnPlayer() {
+  if (!world) return;
+  const fl = document.getElementById('whiteFlash');
+  fl.style.opacity = '0.9'; setTimeout(() => { fl.style.opacity = '0'; }, 140);
+  const rx = checkpoint ? checkpoint.tx : world.doorX;
+  const ry = checkpoint ? checkpoint.ty : world.doorY;
+  player.x = rx * T + 5; player.y = ry * T; player.vx = 0; player.vy = 0;
+  lavaHits = 0; player.invuln = 1.0;
+}
+
+function handleWrench(tx, ty) {
+  AudioFX.wrench();
+  // Wrench on another NPC / player
+  const hitNpc = npcs.find(n => Math.abs(n.x+11 - (tx*T+16))<22 && Math.abs(n.y+15 - (ty*T+16))<26);
+  if (hitNpc) {
+    openModal(`👤 ${hitNpc.name}`, (body) => {
+      body.innerHTML = `<div class="gt-text-sm">NPC Trader/Guide</div><div style="font-size:12px;color:#b8e6ff;">Wearing: ${hitNpc.hat||'None'}, ${hitNpc.wings||'None'}</div>`;
+    });
+    return;
+  }
+  const id = world.tiles[ty]?.[tx];
+  const key = `${tx},${ty}`;
+  if (LOCK_TYPES.has(id)) {
+    const lk = world.lock && world.lock.x===tx && world.lock.y===ty ? world.lock : world.areaLocks?.[world.tileLockOwner?.[key]];
+    const isOwn = lk && lk.ownerUid === getEffectiveUid();
+    openModal(`🔒 ${ITEMS[id].name}`, (body) => {
+      body.innerHTML = `<div class="gt-text-sm">Owner: <span style="color:#ffe26a;">${lk?.ownerName||'Unknown'}</span></div>
+        <div style="font-size:12px;color:#b8e6ff;">Permanent Lock: ${lk?.permanentLock?'ON (Cannot remove!)':'OFF'}</div>`;
+      if (isOwn && !lk.permanentLock) {
+        const pub = document.createElement('button'); pub.className='gt-btn gt-btn-blue';
+        pub.textContent = lk.publicWorld ? 'Set Private' : 'Set Public';
+        pub.onclick = () => { lk.publicWorld = !lk.publicWorld; saveLocal(); updateHUD(); closeModal(); };
+        const perm = document.createElement('button'); perm.className='gt-btn gt-btn-gold';
+        perm.textContent = 'Enable Permanent Lock Mode';
+        perm.onclick = () => { lk.permanentLock = true; saveLocal(); closeModal(); addChat('Permanent Lock enabled!', '#ffe26a'); };
+        const pick = document.createElement('button'); pick.className='gt-btn gt-btn-red';
+        pick.textContent = 'Pick Up Lock';
+        pick.onclick = () => {
+          world.tiles[ty][tx] = null;
+          if (WORLD_LOCK_TYPES.has(id)) world.lock = null;
+          addItem(id, 1); AudioFX.break(); updateHUD(); saveLocal(); closeModal();
+        };
+        body.append(pub, perm, pick);
+      }
+    });
+  } else if (id === 'sign' || id === 'board') {
+    if (!canModifyTile(tx, ty).ok) {
+      openModal('🪧 Sign', (b) => { b.textContent = world.signs[key] || '(Empty)'; });
+      return;
+    }
+    openModal('🪧 Edit Sign', (body) => {
+      const inp = document.createElement('input'); inp.className='gt-input'; inp.value = world.signs[key]||''; inp.maxLength=120;
+      const save = document.createElement('button'); save.className='gt-btn gt-btn-green'; save.textContent='Save';
+      save.onclick = () => { world.signs[key]=inp.value; pushTileOnline(tx,ty,{fg:id,signText:inp.value}); saveLocal(); closeModal(); };
+      body.append(inp, save);
+    });
+  } else if (id === 'vending') {
+    if (world.name === 'LOCKED' && isOnline) {
+      openModal('🏪 Demo Vending', (b) => { b.textContent = 'LOCKED world is read-only online (demo/offline only).'; });
+      return;
+    }
+    const v = world.vending[key] || { itemId:'pickaxe', priceAmount:250, stock:20 };
+    openModal('🏪 Vending Machine', (body) => {
+      body.innerHTML = `<div class="gt-text-sm">Buying: 1× ${ITEMS[v.itemId]?.name||'Pickaxe'} • Stock: ${v.stock}</div>`;
+      const buy = document.createElement('button'); buy.className='gt-btn gt-btn-green'; buy.textContent=`Buy for 💎 ${v.priceAmount}`;
+      buy.onclick = () => {
+        if (profile.gems < v.priceAmount) { AudioFX.deny(); addChat('Not enough Gems!','#ff7a7a'); return; }
+        profile.gems -= v.priceAmount; v.stock = Math.max(0, v.stock-1); addItem(v.itemId,1);
+        AudioFX.harvest(); updateHUD(); saveLocal(); closeModal();
+      };
+      body.appendChild(buy);
+    });
+  } else if (ITEMS[id]?.type === 'weather') {
+    if (!canModifyTile(tx, ty).ok) { AudioFX.deny(); return; }
+    weather = ITEMS[id].weather; world.weather = weather; AudioFX.tap(); addChat(`Weather changed to ${weather.toUpperCase()}!`, '#ffe26a');
+  }
+}
+
+function interactTile(tx, ty) {
+  if (!world || tx<0 || ty<0 || tx>=WORLD_W || ty>=WORLD_H) return;
+  const cx = tx*T + 16, cy = ty*T + 16;
+  const pxC = player.x + player.w/2, pyC = player.y + player.h/2;
+  if (Math.hypot(cx-pxC, cy-pyC) > T * 3.4) return; // Classic 2-3 tile reach limit
+
+  const held = ITEMS[selectedHotbarId] || ITEMS.fist;
+  if (held.id === 'wrench') { handleWrench(tx, ty); return; }
+
+  const key = `${tx},${ty}`;
+  if (held.id === 'fist') {
+    player.punchTimer = 0.16; player.dir = cx>=pxC ? 1 : -1;
+    const perm = canModifyTile(tx, ty);
+    if (!perm.ok) {
+      AudioFX.deny(); addParticle(cx, cy, '#ff4d4d', 8); addFloat(cx, cy-10, perm.msg, '#ff7a7a'); return;
+    }
+    const tr = world.trees[key];
+    if (tr) {
+      const age = (Date.now()-tr.plantedAt)/1000;
+      if (age >= tr.grow) {
+        const prod = ITEMS[tr.seed].target;
+        dropItem(cx, cy, prod, 2+Math.floor(Math.random()*2));
+        if (Math.random()<0.75) dropItem(cx, cy, tr.seed, 1);
+        dropGems(cx, cy, Math.max(2, (ITEMS[prod]?.gem||2)*2));
+        delete world.trees[key]; AudioFX.harvest(); addParticle(cx, cy, '#76e34f', 12); saveLocal();
+      } else { AudioFX.punch(); addFloat(cx, cy-8, `${Math.ceil(tr.grow-age)}s`, '#ffe26a'); }
+      return;
+    }
+    const id = world.tiles[ty][tx] || world.bg[ty][tx];
+    if (!id) { AudioFX.punch(); return; }
+    const it = ITEMS[id];
+    const pwr = profile.equipped.hand==='pickaxe' ? 1.4 : 1;
+    const d = damageMap[key] || { hits:0, last:0 };
+    d.hits += pwr; d.last = performance.now(); damageMap[key] = d;
+    if (d.hits >= it.hits) {
+      if (world.tiles[ty][tx]) { world.tiles[ty][tx] = null; pushTileOnline(tx,ty,{fg:null,bg:world.bg[ty][tx]}); }
+      else { world.bg[ty][tx] = null; pushTileOnline(tx,ty,{fg:null,bg:null}); }
+      delete damageMap[key];
+      dropItem(cx, cy, id, 1);
+      if (it.seed && Math.random()<0.48) dropItem(cx, cy, it.seed, 1);
+      if (it.gem) dropGems(cx, cy, it.gem);
+      if (it.type==='note') AudioFX.note(); else AudioFX.break();
+      addParticle(cx, cy, it.c1, 10); saveLocal();
+    } else { AudioFX.crack(); addParticle(cx, cy, '#fff', 3); }
+    return;
+  }
+
+  // Placing / Planting / Splicing
+  const perm = canModifyTile(tx, ty);
+  if (!perm.ok && !LOCK_TYPES.has(held.id)) {
+    AudioFX.deny(); addParticle(cx, cy, '#ff4d4d', 6); addFloat(cx, cy-10, perm.msg, '#ff7a7a'); return;
+  }
+  if (held.type === 'seed') {
+    if (world.trees[key]) {
+      const res = findSplice(world.trees[key].seed, held.id);
+      if (res) {
+        world.trees[key] = { seed:res, plantedAt:Date.now(), grow:ITEMS[res].grow };
+        addItem(held.id,-1); AudioFX.splice(); addParticle(cx,cy,'#ffe047',14);
+        addFloat(cx,cy-10,`SPLICED! ${ITEMS[res].name.replace(' Seed','')}`,'#ffe26a'); saveLocal();
+      } else addFloat(cx,cy-8,'No recipe!','#ff9d9d');
+    } else if (!world.tiles[ty][tx] && ty+1<WORLD_H && world.tiles[ty+1][tx]) {
+      world.trees[key] = { seed:held.id, plantedAt:Date.now(), grow:held.grow };
+      addItem(held.id,-1); AudioFX.plant(); addParticle(cx,cy,held.c2,7); saveLocal();
+    }
+    return;
+  }
+  if (held.type === 'bg') {
+    if (world.bg[ty][tx] !== held.id) {
+      world.bg[ty][tx] = held.id; addItem(held.id,-1); AudioFX.place();
+      pushTileOnline(tx,ty,{fg:world.tiles[ty][tx],bg:held.id}); saveLocal();
+    }
+  } else if (!world.tiles[ty][tx] && !world.trees[key]) {
+    if (held.solid && player.x<(tx+1)*T && player.x+player.w>tx*T && player.y<(ty+1)*T && player.y+player.h>ty*T) return;
+    if (WORLD_LOCK_TYPES.has(held.id)) {
+      if (world.lock) { AudioFX.deny(); addFloat(cx,cy-10,'Already World Locked!','#ff7a7a'); return; }
+      world.tiles[ty][tx] = held.id;
+      world.lock = { type:held.id, ownerUid:getEffectiveUid(), ownerName:profile.name, x:tx, y:ty, accessList:{}, publicWorld:false, disableDrop:false, permanentLock:false };
+      addItem(held.id,-1); AudioFX.lock(); updateHUD();
+      addChat(`World Locked by ${profile.name}!`, '#ffe26a'); saveLocal(); return;
+    }
+    world.tiles[ty][tx] = held.id; addItem(held.id,-1); AudioFX.place();
+    pushTileOnline(tx,ty,{fg:held.id,bg:world.bg[ty][tx]}); saveLocal();
+  }
+}
+
+// =========================================================================
+// 8. PHYSICS, RENDERING & LIGHTING LOOP
+// =========================================================================
+const canvas = document.getElementById('gameCanvas'), ctx = canvas.getContext('2d');
+let camX=0, camY=0;
+function resize() { canvas.width=window.innerWidth; canvas.height=window.innerHeight; ctx.imageSmoothingEnabled=false; }
+window.addEventListener('resize', resize);
+
+function isSolid(tx,ty) { if(!world||tx<0||tx>=WORLD_W||ty<0||ty>=WORLD_H) return true; const id=world.tiles[ty][tx]; return id?!!ITEMS[id]?.solid:false; }
+function isPlat(tx,ty) { return world && ty>=0 && ty<WORLD_H && tx>=0 && tx<WORLD_W && world.tiles[ty][tx]==='platform'; }
+
+function update(dt) {
+  clouds.forEach(c => { c.x += c.s*dt; if (c.x > canvas.width+160) c.x = -c.w-40; });
+  if (!world) return;
+  // NPCs
+  npcs.forEach(n => {
+    n.walkTimer -= dt;
+    if (n.walkTimer<=0) { n.walkTimer=1.5+Math.random()*2.5; const r=Math.random(); n.vx=r<0.35?-48:(r<0.7?48:0); if(n.vx) n.dir=n.vx>0?1:-1; }
+    n.vy = Math.min(500, n.vy + 900*dt);
+    let nx = n.x + n.vx*dt;
+    if (!isSolid(Math.floor((nx+(n.vx>0?20:0))/T), Math.floor((n.y+15)/T))) n.x=nx; else n.vx=-n.vx;
+    let ny = n.y + n.vy*dt, fy = Math.floor((ny+30)/T), mx = Math.floor((n.x+11)/T);
+    if (n.vy>0 && (isSolid(mx,fy)||isPlat(mx,fy))) { n.y=fy*T-30; n.vy=0; } else n.y=ny;
+    if (Math.abs(n.vx)>4) n.walkPhase += dt*9;
+    n.chatTimer -= dt; if (n.chatTimer<=0 && mode==='play') { n.chatTimer=7+Math.random()*10; n.speech=n.lines[Math.floor(Math.random()*n.lines.length)]; n.speechTimer=4.5; }
+    if (n.speechTimer>0) n.speechTimer-=dt;
+  });
+  // Lerp remote online players
+  Object.values(remotePlayers).forEach(rp => { rp.x += (rp.tx-rp.x)*0.22; rp.y += (rp.ty-rp.y)*0.22; });
+  if (mode !== 'play') return;
+
+  const spd = profile.equipped.feet==='air_shoes' ? 225 : 178;
+  const maxJ = profile.equipped.wings ? 2 : 1;
+  let mv = (keys.right?1:0) - (keys.left?1:0);
+  const footId = world.tiles[Math.floor((player.y+player.h+2)/T)]?.[Math.floor((player.x+player.w/2)/T)];
+  const conv = ITEMS[footId]?.conv || 0;
+  player.vx = mv*spd + conv*70;
+  if (mv) { player.dir=mv; player.walkPhase+=dt*13; } else player.walkPhase=0;
+
+  let g = 940;
+  if (profile.equipped.wings && player.vy>60 && keys.jump) g = 330;
+  player.vy = Math.min(profile.equipped.wings && keys.jump ? 165 : 540, player.vy + g*dt);
+
+  let nx = player.x + player.vx*dt;
+  if (player.vx>0 && (isSolid(Math.floor((nx+player.w)/T),Math.floor((player.y+4)/T))||isSolid(Math.floor((nx+player.w)/T),Math.floor((player.y+player.h-4)/T)))) nx = Math.floor((nx+player.w)/T)*T-player.w-0.01;
+  if (player.vx<0 && (isSolid(Math.floor(nx/T),Math.floor((player.y+4)/T))||isSolid(Math.floor(nx/T),Math.floor((player.y+player.h-4)/T)))) nx = (Math.floor(nx/T)+1)*T+0.01;
+  player.x = Math.max(0, Math.min(WORLD_W*T-player.w, nx));
+
+  const prevB = player.y + player.h;
+  let ny = player.y + player.vy*dt; player.onGround = false;
+  if (player.vy >= 0) {
+    const fy = Math.floor((ny+player.h)/T), lx = Math.floor((player.x+2)/T), rx = Math.floor((player.x+player.w-2)/T);
+    const hs = isSolid(lx,fy)||isSolid(rx,fy), hp = !keys.down && prevB<=fy*T+4 && (isPlat(lx,fy)||isPlat(rx,fy));
+    if (hs || hp) {
+      ny = fy*T - player.h; player.vy = 0; player.onGround = true; player.jumpsLeft = maxJ;
+      const tid = world.tiles[fy]?.[lx] || world.tiles[fy]?.[rx];
+      if (tid==='spring' || tid==='pinball') { player.vy = -490; AudioFX.spring(); }
+      else if (tid==='trampoline') { player.vy = -590; AudioFX.spring(); }
+      else if (tid==='lava' && player.invuln<=0) {
+        lavaHits++; player.vy = -300; player.invuln = 0.9; AudioFX.ouch();
+        addFloat(player.x+11, player.y-10, `OUCH! (${lavaHits}/3)`, '#ff5757');
+        if (lavaHits >= 3) respawnPlayer();
+      }
+    }
+  } else if (isSolid(Math.floor((player.x+2)/T),Math.floor(ny/T))||isSolid(Math.floor((player.x+player.w-2)/T),Math.floor(ny/T))) {
+    ny = (Math.floor(ny/T)+1)*T; player.vy = 0;
+  }
+  player.y = ny;
+
+  // Checkpoints & Spikes overlap
+  const ptx = Math.floor((player.x+player.w/2)/T), pty = Math.floor((player.y+player.h/2)/T);
+  const ot = world.tiles[pty]?.[ptx];
+  if (ot === 'checkpoint') { checkpoint = { tx:ptx, ty:pty }; addFloat(ptx*T+16, pty*T-6, 'CHECKPOINT!', '#8dff95'); }
+  if (ot === 'spikes' && player.invuln<=0) { AudioFX.ouch(); respawnPlayer(); }
+
+  if (player.invuln>0) player.invuln-=dt;
+  if (player.punchTimer>0) player.punchTimer-=dt;
+  if (player.speechTimer>0) player.speechTimer-=dt;
+  player.blinkTimer = (player.blinkTimer+dt)%4.2;
+
+  punchCooldown -= dt;
+  if (punchCooldown<=0) {
+    if (pointerTile?.active) { interactTile(pointerTile.tx, pointerTile.ty); punchCooldown=0.22; }
+    else if (keys.punch) { interactTile(Math.floor((player.x+player.w/2+player.dir*T)/T), Math.floor((player.y+player.h/2)/T)); punchCooldown=0.22; }
+  }
+
+  // Bouncing Gems & Item drops
+  for (let i=dropGemsList.length-1; i>=0; i--) {
+    const g = dropGemsList[i]; g.life-=dt;
+    const dx=(player.x+11)-g.x, dy=(player.y+15)-g.y, dist=Math.hypot(dx,dy);
+    if (dist<72) { g.vx+=(dx/(dist+1))*680*dt; g.vy+=(dy/(dist+1))*680*dt; } else g.vy+=520*dt;
+    g.x+=g.vx*dt; g.y+=g.vy*dt;
+    if (isSolid(Math.floor(g.x/T),Math.floor((g.y+5)/T)) && g.vy>0) { g.y=Math.floor((g.y+5)/T)*T-5; g.vy*=-0.35; g.vx*=0.72; }
+    if (dist<22) { profile.gems+=g.val; updateHUD(); AudioFX.gem(); addFloat(g.x,g.y-6,`+${g.val}`,g.col); dropGemsList.splice(i,1); }
+    else if (g.life<=0) dropGemsList.splice(i,1);
+  }
+  for (let i=dropItemsList.length-1; i>=0; i--) {
+    const d = dropItemsList[i]; d.life-=dt; d.vy+=480*dt; d.x+=d.vx*dt; d.y+=d.vy*dt;
+    if (isSolid(Math.floor(d.x/T),Math.floor((d.y+8)/T)) && d.vy>0) { d.y=Math.floor((d.y+8)/T)*T-8; d.vy*=-0.3; d.vx*=0.7; }
+    if (Math.hypot((player.x+11)-d.x,(player.y+15)-d.y)<24) { addItem(d.id,d.qty); AudioFX.tap(); dropItemsList.splice(i,1); }
+    else if (d.life<=0) dropItemsList.splice(i,1);
+  }
+  for (let i=particles.length-1;i>=0;i--) { const p=particles[i]; p.life-=dt; p.vy+=380*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; if(p.life<=0) particles.splice(i,1); }
+  for (let i=floatTexts.length-1;i>=0;i--) { const f=floatTexts[i]; f.life-=dt; f.y-=28*dt; if(f.life<=0) floatTexts.splice(i,1); }
+  const now=performance.now(); for (const k in damageMap) if (now-damageMap[k].last>4000) delete damageMap[k];
+
+  // Throttled 10Hz online position sync
+  if (isOnline && fb && now-lastNetSend>95) {
+    lastNetSend=now;
+    fb.mods.set(fb.mods.ref(fb.db, `worlds/${world.name}/players/${fb.uid}`), {
+      name:profile.name, x:Math.round(player.x), y:Math.round(player.y), dir:player.dir,
+      punch:player.punchTimer>0, equipped:profile.equipped, bubble:player.speechTimer>0?player.speech:'', updatedAt:Date.now()
+    }).catch(()=>{});
+  }
+}
+
+function drawAvatar(x, y, o) {
+  ctx.save(); ctx.translate(Math.round(x+11), Math.round(y+15));
+  const t = performance.now()/1000;
+  if (o.wings) {
+    const fl = Math.sin(t*9)*4, it = ITEMS[o.wings];
+    ctx.fillStyle='#102438'; ctx.fillRect(-19,-7+fl,12,13); ctx.fillRect(7,-7+fl,12,13);
+    ctx.fillStyle=it?.c1||'#fff'; ctx.fillRect(-18,-6+fl,10,11); ctx.fillRect(8,-6+fl,10,11);
+    ctx.fillStyle=it?.c2||'#d7f0ff'; ctx.fillRect(-16,-3+fl,6,6); ctx.fillRect(10,-3+fl,6,6);
+  }
+  if (o.cape) { ctx.fillStyle=ITEMS[o.cape]?.c1||'#d93014'; ctx.fillRect(-10,0,7,14); }
+  ctx.scale(o.dir||1, 1);
+  const sw = Math.sin(o.walkPhase||0)*4;
+  ctx.fillStyle='#1c120c'; ctx.fillRect(-6+sw,8,5,7); ctx.fillRect(1-sw,8,5,7);
+  ctx.fillStyle=o.feet==='air_shoes'?'#e63232':'#4a6ea8'; ctx.fillRect(-5+sw,9,3,5); ctx.fillRect(2-sw,9,3,5);
+  ctx.fillStyle='#1c120c'; ctx.fillRect(-7,1,14,9);
+  ctx.fillStyle=o.body==='diamond_armor'?'#25b8e8':'#2d87c4'; ctx.fillRect(-5,2,10,7);
+  ctx.fillStyle='#1c120c'; ctx.fillRect(-11,-18,22,20);
+  ctx.fillStyle=SKIN_COLORS[o.skin||0]; ctx.fillRect(-9,-16,18,16);
+  ctx.fillStyle=HAIR_STYLES[o.hair||0]?.color||'#5c3820'; ctx.fillRect(-10,-19,20,6); ctx.fillRect(-10,-15,4,6);
+  ctx.fillStyle='#1c120c'; ctx.fillRect(-5,-11,3,5); ctx.fillRect(3,-11,3,5);
+  ctx.fillStyle='#fff'; ctx.fillRect(-4,-10,1,2); ctx.fillRect(4,-10,1,2);
+  if (o.face==='cyber_visor') { ctx.fillStyle='#26f0ff'; ctx.fillRect(-7,-11,15,4); }
+  if (o.face==='ninja_mask') { ctx.fillStyle='#1f2329'; ctx.fillRect(-8,-6,17,7); }
+  if (o.hat==='crown') { ctx.fillStyle='#ffd233'; ctx.fillRect(-8,-23,16,5); ctx.fillRect(-8,-26,3,3); ctx.fillRect(-1,-27,3,4); ctx.fillRect(5,-26,3,3); }
+  else if (o.hat==='halo') { ctx.strokeStyle='#ffe047'; ctx.lineWidth=2; ctx.beginPath(); ctx.ellipse(0,-24,9,3,0,0,Math.PI*2); ctx.stroke(); }
+  else if (o.hat==='wizard_hat') { ctx.fillStyle='#3c248c'; ctx.fillRect(-10,-20,20,3); ctx.fillRect(-6,-28,12,8); }
+  const pe = o.punchTimer>0 ? 10 : 0;
+  ctx.fillStyle='#1c120c'; ctx.fillRect(4+pe,1,7,7); ctx.fillStyle=SKIN_COLORS[o.skin||0]; ctx.fillRect(5+pe,2,5,5);
+  if (o.hand) { ctx.fillStyle=ITEMS[o.hand]?.c1||'#52b5e8'; ctx.fillRect(8+pe,-8,4,13); }
+  if (o.punchTimer>0) { ctx.strokeStyle='rgba(220,250,255,0.9)'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(14,3,13,-1.3,1.3); ctx.stroke(); }
+  ctx.restore();
+
+  ctx.font='bold 11px Trebuchet MS, sans-serif'; ctx.textAlign='center';
+  ctx.fillStyle='#091826'; ctx.fillText(o.name, Math.round(x+12), Math.round(y-11));
+  ctx.fillStyle=o.isOwner?'#ffe26a':'#fff'; ctx.fillText(o.name, Math.round(x+11), Math.round(y-12));
+  if (o.speech) {
+    const tw = Math.min(180, ctx.measureText(o.speech).width+12);
+    ctx.fillStyle='rgba(255,255,255,0.95)'; ctx.strokeStyle='#10304c'; ctx.lineWidth=2;
+    ctx.fillRect(Math.round(x+11-tw/2), Math.round(y-44), tw, 19); ctx.strokeRect(Math.round(x+11-tw/2), Math.round(y-44), tw, 19);
+    ctx.fillStyle='#102438'; ctx.fillText(o.speech, Math.round(x+11), Math.round(y-31));
+  }
+}
+
+function render() {
+  const W=canvas.width, H=canvas.height, tSec=performance.now()/1000;
+  const g=ctx.createLinearGradient(0,0,0,H);
+  if (weather==='night') { g.addColorStop(0,'#081630'); g.addColorStop(1,'#1c3f6e'); }
+  else if (weather==='sunset') { g.addColorStop(0,'#ff6e3b'); g.addColorStop(0.6,'#ffb86b'); g.addColorStop(1,'#ffe399'); }
+  else if (weather==='rain') { g.addColorStop(0,'#3a5770'); g.addColorStop(1,'#8ba9c2'); }
+  else if (weather==='snow') { g.addColorStop(0,'#5d87ab'); g.addColorStop(1,'#d4ecff'); }
+  else { g.addColorStop(0,'#3fa9e6'); g.addColorStop(0.6,'#73d4fa'); g.addColorStop(1,'#b8f0ff'); }
+  ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=weather==='night'?'#f2f7ff':'#fff27a'; ctx.fillRect(70,48,46,46);
+  ctx.fillStyle=weather==='night'?'rgba(140,170,210,0.28)':'rgba(255,255,255,0.88)';
+  clouds.forEach(c => { ctx.fillRect(Math.floor(c.x),Math.floor(c.y),Math.floor(c.w),18); ctx.fillRect(Math.floor(c.x+14),Math.floor(c.y-10),Math.floor(c.w-28),10); });
+  if (!world) return;
+
+  const viewW=W/zoom, viewH=H/zoom;
+  camX += ((player.x+11)-viewW/2-camX)*0.14; camY += ((player.y+15)-viewH/2-camY)*0.14;
+  camX = Math.max(0, Math.min(WORLD_W*T-viewW, camX)); camY = Math.max(0, Math.min(WORLD_H*T-viewH, camY));
+
+  ctx.save(); ctx.scale(zoom,zoom); ctx.translate(-Math.round(camX), -Math.round(camY)); ctx.imageSmoothingEnabled=false;
+  const sx=Math.max(0,Math.floor(camX/T)-1), ex=Math.min(WORLD_W-1,Math.ceil((camX+viewW)/T)+1);
+  const sy=Math.max(0,Math.floor(camY/T)-1), ey=Math.min(WORLD_H-1,Math.ceil((camY+viewH)/T)+1);
+
+  for (let y=sy;y<=ey;y++) for (let x=sx;x<=ex;x++) { const b=world.bg[y][x]; if(b&&SPRITES[b]) ctx.drawImage(SPRITES[b],x*T,y*T,T,T); }
+  for (let y=sy;y<=ey;y++) for (let x=sx;x<=ex;x++) {
+    const id=world.tiles[y][x]; if(!id) continue;
+    if(SPRITES[id]) ctx.drawImage(SPRITES[id],x*T,y*T,T,T);
+    const it = ITEMS[id];
+    if (it?.glow) {
+      const r=58+Math.sin(tSec*5+x)*5, lg=ctx.createRadialGradient(x*T+16,y*T+16,4,x*T+16,y*T+16,r);
+      lg.addColorStop(0,'rgba(255,235,140,0.34)'); lg.addColorStop(1,'rgba(255,210,80,0)');
+      ctx.fillStyle=lg; ctx.fillRect(x*T-r,y*T-r,r*2+32,r*2+32);
+    }
+    if (damageMap[`${x},${y}`]) {
+      ctx.fillStyle='rgba(0,0,0,0.28)'; ctx.fillRect(x*T,y*T,T,T);
+      ctx.strokeStyle='#111'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(x*T+6,y*T+6); ctx.lineTo(x*T+24,y*T+24); ctx.stroke();
+    }
+  }
+  const now=Date.now();
+  for (const k in world.trees) {
+    const [tx,ty]=k.split(',').map(Number); if(tx<sx||tx>ex||ty<sy||ty>ey) continue;
+    const tr=world.trees[k], p=Math.min(1,(now-tr.plantedAt)/1000/tr.grow), sit=ITEMS[tr.seed];
+    ctx.fillStyle='#6e4722'; ctx.fillRect(tx*T+14,ty*T+32-22*p,4,22*p);
+    const r=6+9*p; ctx.fillStyle=sit?.c1||'#3fa82c'; ctx.fillRect(tx*T+16-r,ty*T+26-20*p-r*0.7,r*2,r*1.3);
+    if (p>=1) { ctx.fillStyle='#fff9b0'; ctx.fillRect(tx*T+14,ty*T+2+Math.sin(tSec*8+tx)*2,4,4); }
+  }
+  dropGemsList.forEach(g => {
+    ctx.save(); ctx.translate(Math.round(g.x),Math.round(g.y)); ctx.rotate(tSec*5);
+    ctx.fillStyle='#091826'; ctx.fillRect(-5,-5,10,10); ctx.fillStyle=g.col; ctx.fillRect(-4,-4,8,8); ctx.restore();
+  });
+  dropItemsList.forEach(d => { if(SPRITES[d.id]) ctx.drawImage(SPRITES[d.id],Math.round(d.x-10),Math.round(d.y-10),20,20); });
+
+  npcs.forEach(n => drawAvatar(n.x,n.y,{...n,speech:n.speechTimer>0?n.speech:''}));
+  Object.values(remotePlayers).forEach(rp => drawAvatar(rp.x,rp.y,{name:rp.name,dir:rp.dir,...rp.equipped,punchTimer:rp.punch?0.12:0,speech:rp.bubble}));
+  if (mode==='play' && !(player.invuln>0 && Math.floor(now/80)%2===0)) {
+    drawAvatar(player.x,player.y,{name:profile.name,dir:player.dir,skin:profile.skin,hair:profile.hair,...profile.equipped,walkPhase:player.walkPhase,punchTimer:player.punchTimer,isOwner:world.lock?.ownerUid===getEffectiveUid(),speech:player.speechTimer>0?player.speech:''});
+  }
+  particles.forEach(p => { ctx.fillStyle=p.color; ctx.fillRect(Math.round(p.x),Math.round(p.y),p.size,p.size); });
+  ctx.font='bold 12px Trebuchet MS, sans-serif'; ctx.textAlign='center';
+  floatTexts.forEach(f => { ctx.fillStyle='#091826'; ctx.fillText(f.text,f.x+1,f.y+1); ctx.fillStyle=f.color; ctx.fillText(f.text,f.x,f.y); });
+  if (mode==='play' && pointerTile) { ctx.strokeStyle='#ffd233'; ctx.lineWidth=2.5; ctx.strokeRect(pointerTile.tx*T+1,pointerTile.ty*T+1,T-2,T-2); }
+  ctx.restore();
+
+  if (weather==='rain' || weather==='snow') {
+    ctx.strokeStyle = weather==='rain'?'rgba(200,235,255,0.45)':'rgba(255,255,255,0.8)'; ctx.lineWidth=weather==='rain'?1.5:3;
+    ctx.beginPath(); for(let i=0;i<42;i++){ const rx=(i*97+tSec*(weather==='rain'?220:40))%W, ry=(i*61+tSec*(weather==='rain'?520:95))%H; ctx.moveTo(rx,ry); ctx.lineTo(rx-4,ry+(weather==='rain'?12:3)); } ctx.stroke();
+  }
+}
+
+let lastT=performance.now();
+function loop(now) { const dt=Math.min(0.05,(now-lastT)/1000); lastT=now; update(dt); render(); requestAnimationFrame(loop); }
+
+// =========================================================================
+// 9. CHAT COMMANDS & INPUT WIRING
+// =========================================================================
+function sendChat() {
+  const inp = document.getElementById('chatInput'), txt = inp.value.trim();
+  inp.value=''; inp.blur(); document.getElementById('chatBarRow').classList.add('hidden');
+  if (!txt) return;
+  if (txt.startsWith('/')) {
+    const [cmd, ...rest] = txt.slice(1).split(' '), arg = rest.join(' ');
+    if (cmd==='help') addChat('Cmds: /gems /warp <w> /who /weather <t> /kit /clear /rules /online /dance /wave', '#ffe26a');
+    else if (cmd==='gems') addChat(`You have ${Math.floor(profile.gems).toLocaleString('en-US')} Gems.`, '#ffe46b');
+    else if (cmd==='warp') { if(arg) loadWorld(arg); }
+    else if (cmd==='who') openPlayersModal();
+    else if (cmd==='weather' && ['sunny','night','rain','snow','sunset'].includes(arg)) { weather=arg; addChat(`Weather: ${arg}`,'#8dff95'); }
+    else if (cmd==='kit') { addItem('world_lock',1); addItem('dirt',30); addItem('wood',20); addItem('grass_seed',10); addChat('Starter kit given!','#8dff95'); }
+    else if (cmd==='clear') document.getElementById('chatLogBox').innerHTML='';
+    else if (cmd==='rules' || cmd==='online') openOnlineSetupModal();
+    else if (cmd==='me') addChat(`* ${profile.name} ${arg}`, '#d4a3ff');
+    else if (cmd==='wave' || cmd==='dance') { player.speech = cmd==='wave'?'👋':'💃'; player.speechTimer=3; }
+    else addChat(`Unknown command: /${cmd}`, '#ff9d9d');
+    return;
+  }
+  player.speech = txt; player.speechTimer = 5; addChat(`${profile.name}: ${txt}`, '#fff');
+  if (isOnline && fb) fb.mods.push(fb.mods.ref(fb.db, `worlds/${world.name}/chat`), { uid:fb.uid, name:profile.name, text:txt, ts:Date.now() }).catch(()=>{});
+}
+
+function showScreen(s) {
+  mode = s;
+  document.getElementById('titleScreen').classList.toggle('hidden', s!=='title');
+  document.getElementById('worldSelectScreen').classList.toggle('hidden', s!=='worldselect');
+  document.getElementById('hud').classList.toggle('hidden', s!=='play');
+}
+
+function p2t(cx,cy) { const r=canvas.getBoundingClientRect(); return { tx:Math.floor(((cx-r.left)/zoom+camX)/T), ty:Math.floor(((cy-r.top)/zoom+camY)/T) }; }
+canvas.addEventListener('pointerdown', (e) => {
+  AudioFX.unlock(); if(mode!=='play') return;
+  if (e.button===2) { const t=p2t(e.clientX,e.clientY); handleWrench(t.tx,t.ty); return; }
+  const t=p2t(e.clientX,e.clientY); pointerTile={...t,active:true}; interactTile(t.tx,t.ty); punchCooldown=0.24;
+});
+canvas.addEventListener('contextmenu', e => e.preventDefault());
+canvas.addEventListener('pointermove', e => { if(mode!=='play') return; const t=p2t(e.clientX,e.clientY); if(pointerTile){pointerTile.tx=t.tx;pointerTile.ty=t.ty;} else pointerTile={...t,active:false}; });
+window.addEventListener('pointerup', () => { if(pointerTile) pointerTile.active=false; });
+canvas.addEventListener('wheel', e => { zoom=Math.max(0.75,Math.min(2.1,zoom+(e.deltaY>0?-0.1:0.1))); }, { passive:true });
+
+window.addEventListener('keydown', e => {
+  if (document.activeElement.tagName==='INPUT' || document.activeElement.tagName==='TEXTAREA') {
+    if (e.key==='Enter' && document.activeElement.id==='chatInput') sendChat(); return;
+  }
+  AudioFX.unlock();
+  if (e.key==='ArrowLeft'||e.key==='a'||e.key==='A') keys.left=true;
+  if (e.key==='ArrowRight'||e.key==='d'||e.key==='D') keys.right=true;
+  if (e.key==='ArrowDown'||e.key==='s'||e.key==='S') keys.down=true;
+  if (e.key==='ArrowUp'||e.key==='w'||e.key==='W'||e.key===' ') {
+    if(!keys.jump && player.jumpsLeft>0) { player.vy=profile.equipped.feet==='air_shoes'?-415:-370; player.jumpsLeft--; AudioFX.jump(); }
+    keys.jump=true;
+  }
+  if ((e.key==='i'||e.key==='I'||e.key==='Tab') && mode==='play') { e.preventDefault(); document.getElementById('invDrawer').classList.toggle('open'); }
+  if (e.key==='Enter' && mode==='play') { document.getElementById('chatBarRow').classList.remove('hidden'); document.getElementById('chatInput').focus(); }
+  if ((e.key==='e'||e.key==='E') && mode==='play' && pointerTile) handleWrench(pointerTile.tx,pointerTile.ty);
+});
+window.addEventListener('keyup', e => {
+  if (e.key==='ArrowLeft'||e.key==='a'||e.key==='A') keys.left=false;
+  if (e.key==='ArrowRight'||e.key==='d'||e.key==='D') keys.right=false;
+  if (e.key==='ArrowDown'||e.key==='s'||e.key==='S') keys.down=false;
+  if (e.key==='ArrowUp'||e.key==='w'||e.key==='W'||e.key===' ') keys.jump=false;
+});
+
+function bindHold(el, key, onDown) {
+  const st = e => { e.preventDefault(); AudioFX.unlock(); el.classList.add('pressed'); if(key) keys[key]=true; if(onDown) onDown(); };
+  const en = e => { e.preventDefault(); el.classList.remove('pressed'); if(key) keys[key]=false; };
+  el.addEventListener('pointerdown',st); el.addEventListener('pointerup',en); el.addEventListener('pointerleave',en); el.addEventListener('pointercancel',en);
+}
+bindHold(document.getElementById('btnLeft'),'left');
+bindHold(document.getElementById('btnRight'),'right');
+bindHold(document.getElementById('btnJump'),'jump',()=>{ if(player.jumpsLeft>0){player.vy=profile.equipped.feet==='air_shoes'?-415:-370;player.jumpsLeft--;AudioFX.jump();} });
+bindHold(document.getElementById('btnPunch'),'punch');
+document.getElementById('btnWrench').addEventListener('click',()=>{ selectedHotbarId='wrench'; renderInventory(); });
+
+// Button Wiring
+document.getElementById('btnPlay').onclick = () => { AudioFX.unlock(); profile.name = document.getElementById('playerNameInput').value.trim()||'AlpinnDev'; saveLocal(); renderWorldCards(); showScreen('worldselect'); };
+document.getElementById('btnWorldBack').onclick = () => showScreen('title');
+document.getElementById('btnEnterWorld').onclick = () => { AudioFX.unlock(); loadWorld(document.getElementById('worldNameInput').value); showScreen('play'); renderInventory(); };
+document.getElementById('btnTitleOnline').onclick = openOnlineSetupModal;
+document.getElementById('btnTitleMute').onclick = e => { AudioFX.enabled=!AudioFX.enabled; e.target.textContent=AudioFX.enabled?'🔊':'🔇'; };
+document.getElementById('btnTitleStore').onclick = () => openStoreModal();
+document.getElementById('btnTitleGuide').onclick = openGuideModal;
+document.getElementById('btnTitleSettings').onclick = openSettingsModal;
+document.getElementById('btnHudStore').onclick = () => openStoreModal();
+document.getElementById('hudGemsBtn').onclick = () => openStoreModal();
+document.getElementById('btnHudWardrobe').onclick = openWardrobeModal;
+document.getElementById('btnHudPlayers').onclick = openPlayersModal;
+document.getElementById('btnHudWorlds').onclick = () => { renderWorldCards(); showScreen('worldselect'); };
+document.getElementById('btnHudMenu').onclick = openSettingsModal;
+document.getElementById('modalClose').onclick = closeModal;
+document.getElementById('btnChatSend').onclick = sendChat;
+document.getElementById('chatLogBox').onclick = e => e.currentTarget.classList.toggle('expanded');
+document.getElementById('invHandle').onclick = () => { const d=document.getElementById('invDrawer'); d.classList.toggle('open'); document.getElementById('invHandle').textContent=d.classList.contains('open')?'▼':'▲'; };
+document.getElementById('invSearch').oninput = e => { invQuery=e.target.value.toLowerCase(); renderInventory(); };
+document.querySelectorAll('.inv-tab').forEach(b => b.onclick = () => { document.querySelectorAll('.inv-tab').forEach(x=>x.classList.remove('active')); b.classList.add('active'); invTab=b.dataset.tab; renderInventory(); });
+document.getElementById('btnInvAction').onclick = () => { const it=ITEMS[selectedDetailId]; if(!it) return; if(it.type==='wear'){ profile.equipped[it.slot]=profile.equipped[it.slot]===it.id?null:it.id; AudioFX.tap(); saveLocal(); } else selectedHotbarId=it.id; renderInventory(); };
+document.getElementById('btnInvTrash').onclick = () => { if(selectedDetailId!=='fist'&&selectedDetailId!=='wrench'){ addItem(selectedDetailId,-1); saveLocal(); } };
+
+// Boot
+window.addEventListener('load', () => {
+  resize(); buildSprites(); loadLocal(); loadWorld('START'); updateHUD(); renderInventory(); updateConnUI();
+  const savedCfg = localStorage.getItem(CFG_KEY);
+  if (DEFAULT_FIREBASE_CONFIG) connectFirebase(DEFAULT_FIREBASE_CONFIG);
+  else if (savedCfg) { try { connectFirebase(JSON.parse(savedCfg)); } catch (_) {} }
+  requestAnimationFrame(loop);
+});
+</script>
+</body>
 </html>
-
