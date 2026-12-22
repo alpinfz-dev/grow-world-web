@@ -809,6 +809,7 @@
             <button class="gt-btn gt-btn-blue inv-tab" data-tab="locks">LOCKS</button>
             <button class="gt-btn gt-btn-blue inv-tab" data-tab="rare">RARE</button>
             <button class="gt-btn gt-btn-blue inv-tab" data-tab="wear">WEAR</button>
+            <button class="gt-btn gt-btn-blue inv-tab" data-tab="database">DATABASE</button>
           </div>
           <input id="invSearch" class="gt-input" type="text" placeholder="Search..." style="width:92px; padding:3px 6px; font-size:11px;">
         </div>
@@ -1453,6 +1454,7 @@ let offlineRole = 'owner'; // 'owner' | 'access' | 'visitor' (OFFLINE ONLY)
 let weather = 'sunny';
 let zoom = 1.25;
 let invTab = 'all';
+let selectedReferenceItemId = null;
 let invQuery = '';
 let selectedHotbarId = 'fist';
 let selectedDetailId = 'fist';
@@ -1829,6 +1831,82 @@ function addItem(id, qty=1) {
 }
 function isEquipped(id) { return Object.values(profile.equipped).includes(id); }
 
+// Original procedural preview art for imported metadata. This deliberately
+// does not reuse proprietary Growtopia textures or claim gameplay support.
+function drawReferenceItemIcon(canvas, item) {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const id = Number(item.id) || 0;
+  let hash = (id * 2654435761) >>> 0;
+  const hue = hash % 360;
+  const c1 = 'hsl(' + hue + ',55%,42%)';
+  const c2 = 'hsl(' + hue + ',72%,68%)';
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.imageSmoothingEnabled = false;
+  ctx.fillStyle = '#102638'; ctx.fillRect(7, 8, 50, 48);
+  ctx.fillStyle = c1; ctx.fillRect(11, 11, 42, 40);
+  ctx.fillStyle = c2;
+  ctx.fillRect(11, 11, 42, 7);
+  ctx.fillRect(11, 11, 7, 40);
+  ctx.fillStyle = 'rgba(255,255,255,.24)';
+  ctx.fillRect(20, 21, 8, 8);
+  ctx.fillStyle = 'rgba(0,0,0,.22)';
+  ctx.fillRect(39, 37, 10, 10);
+  ctx.strokeStyle = '#071522'; ctx.lineWidth = 3;
+  ctx.strokeRect(10, 10, 44, 42);
+}
+
+function renderReferenceInventory(fullGrid) {
+  const matches = Array.from(EXTENDED_ITEM_DB.values()).filter(item => {
+    const q = invQuery.trim().toLowerCase();
+    return !q || item.name.toLowerCase().includes(q) || String(item.id) === q;
+  });
+  const shown = matches.slice(0, 120);
+  fullGrid.style.gridTemplateColumns = window.innerWidth <= 760
+    ? 'repeat(4, minmax(0, 1fr))' : 'repeat(8, minmax(0, 1fr))';
+  fullGrid.style.maxHeight = '34vh';
+  fullGrid.innerHTML = '';
+  shown.forEach(item => {
+    const slot = document.createElement('button');
+    slot.type = 'button';
+    slot.className = 'inv-slot';
+    slot.style.cssText = 'min-width:0;width:100%;height:auto;aspect-ratio:1/1;display:grid;place-items:center;position:relative;padding:5px;border:2px solid #244d68;border-radius:6px;background:linear-gradient(145deg,#345a70,#102a40);color:#fff;';
+    const icon = document.createElement('canvas');
+    icon.width = 64; icon.height = 64;
+    icon.style.cssText = 'width:76%;height:76%;image-rendering:pixelated;';
+    drawReferenceItemIcon(icon, item);
+    const label = document.createElement('span');
+    label.textContent = item.name;
+    label.style.cssText = 'display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:700 9px system-ui;';
+    const number = document.createElement('small');
+    number.textContent = '#' + item.id;
+    number.style.cssText = 'position:absolute;right:3px;bottom:2px;font:800 9px system-ui;color:#ffe36b;text-shadow:1px 1px #071522;';
+    slot.append(icon, label, number);
+    slot.title = item.name + ' (#' + item.id + ')';
+    slot.addEventListener('click', () => {
+      selectedReferenceItemId = Number(item.id);
+      const detailIcon = document.getElementById('invDetailIcon');
+      if (detailIcon) drawReferenceItemIcon(detailIcon, item);
+      const name = document.getElementById('invDetailName');
+      name.textContent = item.name + ' · #' + item.id;
+      name.style.color = '#8fe0ff';
+      const desc = document.getElementById('invDetailDesc');
+      desc.textContent = 'Reference database · Type ' + item.type + ' · Rarity ' + item.rarity + ' · ' + (item.item_description || 'Metadata only; not yet enabled as a usable game item.');
+      const action = document.getElementById('btnInvAction');
+      action.textContent = 'REFERENCE ONLY';
+      action.disabled = true;
+      document.getElementById('btnInvTrash').classList.add('hidden');
+    });
+    fullGrid.appendChild(slot);
+  });
+  const info = document.createElement('div');
+  info.style.cssText = 'grid-column:1/-1;padding:7px;color:#cceeff;font-size:10px;text-align:center;';
+  info.textContent = ITEM_DB_STATE.loaded
+    ? 'Showing ' + shown.length + ' of ' + matches.length.toLocaleString() + ' matches · ' + EXTENDED_ITEM_DB.size.toLocaleString() + ' metadata records. These are reference entries, not usable inventory items yet.'
+    : 'Database unavailable: ' + ITEM_DB_STATE.error;
+  fullGrid.appendChild(info);
+}
+
 function renderInventory() {
   const hotbar = document.getElementById('hotbarRow');
   const fullGrid = document.getElementById('invFullGrid');
@@ -1899,6 +1977,24 @@ function renderInventory() {
   };
   hotbarIds.forEach(id => hotbar.appendChild(mkSlot(id, true)));
 
+  if (invTab === 'database') {
+    renderReferenceInventory(fullGrid);
+    const action = document.getElementById('btnInvAction');
+    action.textContent = 'REFERENCE ONLY';
+    action.disabled = true;
+    document.getElementById('btnInvTrash').classList.add('hidden');
+    if (selectedReferenceItemId === null) {
+      document.getElementById('invDetailName').textContent = 'Imported Item Database';
+      document.getElementById('invDetailDesc').textContent = ITEM_DB_STATE.loaded
+        ? EXTENDED_ITEM_DB.size.toLocaleString() + ' metadata entries. Search by item name or numeric ID.'
+        : ITEM_DB_STATE.error;
+      const icon = document.getElementById('invDetailIcon');
+      if (icon) { const ctx = icon.getContext('2d'); ctx.clearRect(0,0,64,64); }
+    }
+    return;
+  }
+
+  document.getElementById('btnInvAction').disabled = false;
   ['fist','wrench',...allIds].filter(id => {
     const it = ITEMS[id]; if (!it) return false;
     if (invTab !== 'all' && it.cat !== invTab) return false;
