@@ -1720,6 +1720,21 @@ function isEquipped(id) { return Object.values(profile.equipped).includes(id); }
 function renderInventory() {
   const hotbar = document.getElementById('hotbarRow');
   const fullGrid = document.getElementById('invFullGrid');
+  const drawer = document.getElementById('invDrawer');
+  const smallScreen = window.innerWidth <= 760;
+  drawer.style.width = smallScreen ? '96vw' : 'min(92vw, 1080px)';
+  drawer.style.minWidth = '0';
+  fullGrid.style.display = 'grid';
+  fullGrid.style.gridTemplateColumns = smallScreen ? 'repeat(6, minmax(0, 1fr))' : 'repeat(8, minmax(0, 1fr))';
+  fullGrid.style.gap = smallScreen ? '8px' : '10px';
+  fullGrid.style.maxHeight = smallScreen ? '34vh' : '38vh';
+  fullGrid.style.minHeight = '130px';
+  fullGrid.style.padding = '9px';
+  fullGrid.style.alignContent = 'start';
+  hotbar.style.display = 'flex';
+  hotbar.style.flexWrap = 'nowrap';
+  hotbar.style.gap = '9px';
+  hotbar.style.overflowX = 'auto';
   hotbar.innerHTML = ''; fullGrid.innerHTML = '';
 
   const hotbarIds = ['fist','wrench'];
@@ -1730,7 +1745,25 @@ function renderInventory() {
   const mkSlot = (id, isHot) => {
     const s = document.createElement('div');
     s.className = 'inv-slot' + ((isHot?selectedHotbarId:selectedDetailId)===id?' selected':'') + (isEquipped(id)?' equipped':'');
+    const slotSize = isHot ? (smallScreen ? 54 : 62) : (smallScreen ? 58 : 70);
+    Object.assign(s.style, {
+      width: slotSize+'px', height: slotSize+'px', minWidth: slotSize+'px',
+      aspectRatio:'1 / 1', flex:'0 0 '+slotSize+'px',
+      display:'grid', placeItems:'center', position:'relative',
+      borderRadius:'6px', border:'3px solid #102d43',
+      background:'linear-gradient(145deg,#345a70,#18374d 58%,#102a40)',
+      boxShadow:'inset 0 2px 0 rgba(220,245,255,.25), inset 0 -3px 0 rgba(0,0,0,.32), 0 3px 0 #071b2a',
+      overflow:'visible', cursor:'pointer'
+    });
+    if (s.classList.contains('selected')) {
+      s.style.borderColor='#ffe36b';
+      s.style.boxShadow='inset 0 0 0 2px #fff0a0,0 0 0 2px #9b711e,0 0 12px rgba(255,218,87,.48),0 3px 0 #071b2a';
+      s.style.transform='translateY(-2px)';
+    }
     const c = document.createElement('canvas'); c.width=64; c.height=64;
+    c.style.width=(isHot?'84%':'90%'); c.style.height=(isHot?'84%':'90%');
+    c.style.maxWidth='none'; c.style.maxHeight='none'; c.style.imageRendering='pixelated';
+    c.style.filter='drop-shadow(1px 2px 0 rgba(0,0,0,.42))';
     c.setAttribute('aria-label', ITEMS[id]?.name || id); c.title = ITEMS[id]?.name || id;
     if (SPRITES[id]) {
       const cx=c.getContext('2d'); cx.imageSmoothingEnabled=false;
@@ -1738,7 +1771,9 @@ function renderInventory() {
     }
     s.appendChild(c);
     if (id!=='fist' && id!=='wrench') {
-      const q = document.createElement('span'); q.className='inv-qty'; q.textContent = profile.inv[id]; s.appendChild(q);
+      const q = document.createElement('span'); q.className='inv-qty'; q.textContent = profile.inv[id];
+      Object.assign(q.style,{position:'absolute',right:'3px',bottom:'2px',font:'900 13px system-ui,sans-serif',lineHeight:'1',color:'#fff',textShadow:'2px 2px #071522,-1px -1px #071522,1px -1px #071522,-1px 1px #071522',pointerEvents:'none'});
+      s.appendChild(q);
     }
     s.addEventListener('click', () => {
       AudioFX.tap();
