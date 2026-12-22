@@ -2409,7 +2409,7 @@ async function backendRequest(path, method='GET', body=null) {
   const headers = {};
   if (body !== null) headers['Content-Type'] = 'application/json';
   if (backendToken) headers.Authorization = 'Bearer ' + backendToken;
-  const response = await fetch(backendBaseUrl.replace(/\\/$/, '') + path, {
+  const response = await fetch(backendBaseUrl.replace(/\/$/, '') + path, {
     method, headers, body: body === null ? undefined : JSON.stringify(body), cache:'no-store'
   });
   const raw = await response.text();
@@ -2545,7 +2545,7 @@ async function enterWorldByName(rawName, knownId='') {
   loadWorld(name); showScreen('play'); renderInventory();
 }
 async function connectBackend(url, username, password, register=false) {
-  const normalized = url.trim().replace(/\\/$/, '');
+  const normalized = url.trim().replace(/\/$/, '');
   let parsed;
   try { parsed = new URL(normalized); } catch (_) { throw new Error('Alamat server tidak valid.'); }
   const localHost = ['localhost','127.0.0.1','::1'].includes(parsed.hostname);
