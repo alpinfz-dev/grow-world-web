@@ -2010,6 +2010,139 @@ function openOnlineSetupModal() {
   });
 }
 
+function openGrowtoolsItemCatalog() {
+  const entries = Object.values(ITEMS).filter(it => it && it.name).sort((a,b) => a.name.localeCompare(b.name));
+  openModal('📦 GROW WORLD Item Catalog', (body) => {
+    const intro = document.createElement('div');
+    intro.className = 'gt-text-sm';
+    intro.style.cssText = 'font-size:11px;color:#d8efff;';
+    intro.textContent = 'Browse the items already registered in GROW WORLD. This catalog uses the game\'s own sprites and does not import third-party game assets.';
+    body.appendChild(intro);
+
+    const search = document.createElement('input');
+    search.className = 'gt-input';
+    search.placeholder = 'Search item name or ID...';
+    search.autocomplete = 'off';
+    search.style.cssText = 'width:100%;padding:9px;font-size:13px;';
+    body.appendChild(search);
+
+    const detail = document.createElement('div');
+    detail.className = 'gt-panel';
+    detail.style.cssText = 'display:flex;align-items:center;gap:12px;padding:10px;min-height:76px;';
+    const preview = document.createElement('canvas');
+    preview.width = 64; preview.height = 64;
+    preview.style.cssText = 'width:64px;height:64px;image-rendering:pixelated;flex:0 0 64px;';
+    const info = document.createElement('div');
+    info.style.cssText = 'min-width:0;display:flex;flex-direction:column;gap:4px;';
+    const name = document.createElement('div');
+    name.className = 'gt-text-sm';
+    name.style.cssText = 'color:#ffe36b;font-size:14px;';
+    name.textContent = 'Select an item';
+    const desc = document.createElement('div');
+    desc.style.cssText = 'font-size:11px;color:#d8efff;overflow-wrap:anywhere;';
+    desc.textContent = 'Choose an item below to view its details.';
+    info.append(name, desc); detail.append(preview, info); body.appendChild(detail);
+
+    const count = document.createElement('div');
+    count.className = 'gt-text-sm';
+    count.style.cssText = 'font-size:11px;color:#cceeff;';
+    body.appendChild(count);
+
+    const grid = document.createElement('div');
+    grid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:7px;max-height:42vh;overflow:auto;padding:3px;';
+    body.appendChild(grid);
+
+    const showItem = item => {
+      name.textContent = item.name;
+      const ctx = preview.getContext('2d');
+      ctx.clearRect(0,0,64,64);
+      const sprite = SPRITES[item.id];
+      if (sprite) { ctx.imageSmoothingEnabled = false; ctx.drawImage(sprite,0,0,64,64); }
+      const owned = profile.inv[item.id] || 0;
+      const rarity = Number.isFinite(Number(item.rarity)) ? ' • Rarity ' + item.rarity : '';
+      desc.textContent = (item.desc || item.cat || 'GROW WORLD item') + ' • ID: ' + item.id + ' • Owned: ' + owned + rarity;
+    };
+
+    const render = () => {
+      const q = search.value.trim().toLowerCase();
+      const filtered = entries.filter(it => it.name.toLowerCase().includes(q) || String(it.id) === q);
+      count.textContent = filtered.length + ' / ' + entries.length + ' items';
+      grid.replaceChildren();
+      filtered.forEach(item => {
+        const tile = document.createElement('button');
+        tile.type = 'button';
+        tile.className = 'gt-btn gt-btn-blue';
+        tile.style.cssText = 'min-width:0;min-height:82px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;';
+        const icon = document.createElement('canvas');
+        icon.width = 48; icon.height = 48;
+        icon.style.cssText = 'width:48px;height:48px;image-rendering:pixelated;';
+        const ctx = icon.getContext('2d');
+        if (SPRITES[item.id]) { ctx.imageSmoothingEnabled = false; ctx.drawImage(SPRITES[item.id],0,0,48,48); }
+        const label = document.createElement('span');
+        label.textContent = item.name;
+        label.style.cssText = 'font-size:10px;line-height:1.15;max-width:100%;overflow-wrap:anywhere;';
+        tile.append(icon,label);
+        tile.addEventListener('click', () => showItem(item));
+        grid.appendChild(tile);
+      });
+      if (!filtered.length) {
+        const empty = document.createElement('div');
+        empty.textContent = 'No matching items.';
+        empty.style.cssText = 'grid-column:1/-1;text-align:center;padding:18px;color:#cceeff;font-size:12px;';
+        grid.appendChild(empty);
+      }
+    };
+    search.addEventListener('input', render);
+    render();
+    if (entries.length) showItem(entries[0]);
+  });
+}
+
+function openGrowtoolsHub() {
+  const tools = [
+    ['🔎 Item Browser','Search items, inspect sprites and recipes','item-browser'],
+    ['🧱 World Planner','Design a world with a separate planning canvas','world-planner'],
+    ['🌐 World Renderer','View an available public world render','world-renderer'],
+    ['📄 DAT Decoder','Inspect a DAT file selected on your device','dat-decoder'],
+    ['🖼 RTTEX Converter','Convert compatible texture files','rttex-converter'],
+    ['📊 Data Mining','Explore item data and type distributions','data-mining'],
+    ['🧮 Level Calculator','Calculate XP progression','level-calculator'],
+    ['🛰 Server Monitor','View the external service status monitor','server-monitor'],
+    ['🆔 Cache ID Checker','Look up cache identifiers','cache-checker'],
+    ['📰 Growtopia News','Read external game news and update notes','news']
+  ];
+  openModal('🧰 GROWTOOLS • Utility Hub', body => {
+    const note = document.createElement('div');
+    note.style.cssText = 'font-size:11px;color:#d8efff;line-height:1.5;';
+    note.textContent = 'The local catalog runs inside GROW WORLD. Other utilities open in a separate tab and do not change your current world or game save.';
+    body.appendChild(note);
+    const local = document.createElement('button');
+    local.type = 'button'; local.className = 'gt-btn gt-btn-green';
+    local.style.cssText = 'width:100%;padding:10px;font-size:13px;';
+    local.textContent = '📦 Open GROW WORLD Item Catalog';
+    local.addEventListener('click', openGrowtoolsItemCatalog);
+    body.appendChild(local);
+    const grid = document.createElement('div');
+    grid.style.cssText = 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;';
+    tools.forEach(([title,description,slug]) => {
+      const button = document.createElement('button');
+      button.type = 'button'; button.className = 'gt-btn gt-btn-blue';
+      button.style.cssText = 'min-width:0;padding:9px 7px;text-align:left;display:flex;flex-direction:column;gap:4px;';
+      const heading = document.createElement('strong'); heading.textContent = title;
+      const sub = document.createElement('span'); sub.textContent = description;
+      sub.style.cssText = 'font-size:10px;line-height:1.25;opacity:.88;';
+      button.append(heading,sub);
+      button.addEventListener('click', () => window.open('https://xskriptx.github.io/Growtools/' + slug, '_blank', 'noopener,noreferrer'));
+      grid.appendChild(button);
+    });
+    body.appendChild(grid);
+    const footer = document.createElement('div');
+    footer.style.cssText = 'font-size:10px;color:#b9d8ec;text-align:center;';
+    footer.textContent = 'External toolkit by xSkriptx • MIT source license • Growtools is not part of the GROW WORLD game engine.';
+    body.appendChild(footer);
+  });
+}
+
 function openSettingsModal() {
   openModal('⚙ Menu & Settings', (body) => {
     const g = document.createElement('div'); g.className='grid-2';
@@ -2017,6 +2150,7 @@ function openSettingsModal() {
     g.appendChild(mk(AudioFX.enabled?'🔊 Audio: ON':'🔇 Audio: OFF', AudioFX.enabled?'gt-btn-green':'gt-btn-red', ()=>{ AudioFX.enabled=!AudioFX.enabled; openSettingsModal(); }));
     g.appendChild(mk('🌐 Online Setup / Rules', 'gt-btn-blue', openOnlineSetupModal));
     g.appendChild(mk('📖 Splicing Guide', 'gt-btn-purple', openGuideModal));
+    g.appendChild(mk('🧰 GROWTOOLS • Item Catalog & Utilities', 'gt-btn-gold', openGrowtoolsHub));
     g.appendChild(mk('🔄 Respawn', 'gt-btn-green', ()=>{ respawnPlayer(); closeModal(); }));
     g.appendChild(mk('💾 Export JSON', 'gt-btn-gold', ()=>{
       const blob = new Blob([JSON.stringify({profile,allWorlds})],{type:'application/json'});
