@@ -676,6 +676,35 @@
     #invDrawer { width:min(78vw,980px); }
   }
 
+
+  /* ===== BLOCKUI-INSPIRED INVENTORY REBUILD (vanilla HTML/CSS; no engine change) ===== */
+  #invDrawer{width:min(86vw,1040px)!important;min-width:0!important;filter:drop-shadow(0 -8px 18px rgba(0,0,0,.42))}
+  #invBody{padding:12px 14px!important;gap:11px!important;border:3px solid #142b3b!important;border-bottom:0!important;border-radius:15px 15px 0 0!important;background:linear-gradient(135deg,rgba(255,255,255,.055) 25%,transparent 25%) 0 0/8px 8px,linear-gradient(180deg,#294b60,#18374d 42%,#102b40)!important;box-shadow:inset 0 0 0 2px #6c9bb2,inset 0 5px 0 rgba(255,255,255,.12),0 -5px 0 #071d2c!important}
+  #invExpandedWrap{gap:11px!important}
+  .inv-top-row{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:8px!important;padding:3px 2px 9px!important;border-bottom:2px solid rgba(5,20,31,.55)}
+  .inv-top-row:before{content:"BACKPACK / ITEM STORAGE";flex:1 0 100%;color:#e7f6ff;font:900 13px/1.2 system-ui,sans-serif;letter-spacing:1.2px;text-shadow:2px 2px #102536;padding:2px 3px}
+  .inv-tabs{display:flex!important;flex:1 1 420px!important;min-width:0!important;flex-wrap:nowrap!important;overflow-x:auto!important;gap:6px!important;padding:3px 2px 7px!important;scrollbar-width:thin;scrollbar-color:#91c7df #17364b}
+  .inv-tab{flex:0 0 auto!important;min-height:38px!important;padding:7px 12px!important;border:2px solid #102b40!important;border-radius:5px!important;background:linear-gradient(#5793b4,#286080)!important;box-shadow:inset 0 2px rgba(255,255,255,.28),0 3px 0 #071c2b!important;color:#f3fbff!important;font:900 11px system-ui,sans-serif!important;text-shadow:1px 2px #173247}
+  .inv-tab.active{background:linear-gradient(#ffe78a,#d89a2b)!important;color:#38260c!important;text-shadow:0 1px rgba(255,255,255,.5)!important;border-color:#67451b!important;box-shadow:inset 0 2px rgba(255,255,255,.6),0 3px 0 #654015!important}
+  #invSearch{flex:0 1 180px!important;width:180px!important;min-width:120px!important;min-height:38px!important;border:2px solid #0a2335!important;border-radius:5px!important;background:#071e30!important;color:#f4fbff!important;box-shadow:inset 0 2px 6px rgba(0,0,0,.45),0 2px 0 rgba(255,255,255,.12)!important;font-size:13px!important}
+  #invFullGrid{display:grid!important;grid-template-columns:repeat(8,minmax(0,1fr))!important;gap:9px!important;max-height:min(34vh,270px)!important;min-height:112px!important;overflow-y:auto!important;overflow-x:hidden!important;padding:8px!important;border:2px solid #0a2234!important;border-radius:7px!important;background:rgba(5,20,32,.48)!important;box-shadow:inset 0 3px 9px rgba(0,0,0,.35),0 1px rgba(255,255,255,.12)!important;align-content:start!important}
+  .inv-slot{position:relative!important;display:grid!important;place-items:center!important;width:100%!important;min-width:0!important;height:auto!important;aspect-ratio:1/1!important;border:3px solid #0a2438!important;border-radius:5px!important;background:linear-gradient(145deg,#345a70,#18374d 54%,#102a40)!important;box-shadow:inset 0 2px 0 rgba(210,241,255,.24),inset 0 -3px 0 rgba(0,0,0,.35),0 3px 0 #071b2a!important;overflow:visible!important;cursor:pointer}
+  .inv-slot:before{content:"";position:absolute;inset:3px auto auto 3px;width:7px;height:7px;background:rgba(224,246,255,.48);clip-path:polygon(0 0,100% 0,0 100%);pointer-events:none}
+  .inv-slot canvas{display:block!important;width:84%!important;height:84%!important;max-width:none!important;max-height:none!important;image-rendering:pixelated!important;filter:drop-shadow(1px 2px 0 rgba(0,0,0,.42))}
+  .inv-slot.selected{border-color:#ffe36b!important;background:linear-gradient(145deg,#6b633e,#343c3c 75%)!important;box-shadow:inset 0 0 0 2px #fff0a0,0 0 0 2px #9b711e,0 0 12px rgba(255,218,87,.48),0 3px 0 #071b2a!important;transform:translateY(-2px)}
+  .inv-slot.equipped:after{content:"E";position:absolute;left:4px;top:3px;color:#8dff9d;font:bold 11px system-ui,sans-serif;text-shadow:1px 1px #071b2a}
+  .inv-qty{position:absolute!important;right:4px!important;bottom:2px!important;color:#fff!important;font:900 13px system-ui,sans-serif!important;line-height:1!important;text-shadow:2px 2px #071522,-1px -1px #071522,1px -1px #071522,-1px 1px #071522!important;pointer-events:none}
+  #invDetailBar{display:flex!important;align-items:center!important;min-height:78px!important;gap:11px!important;padding:8px 10px!important;border:2px solid #0a263b!important;border-radius:6px!important;background:linear-gradient(90deg,#102d43,#1b4964)!important;box-shadow:inset 0 2px rgba(255,255,255,.14),0 3px 0 #071b2a!important}
+  #invDetailIcon{width:62px!important;height:62px!important;flex:0 0 62px!important;padding:4px!important;border:2px solid #75b7d6!important;border-radius:5px!important;background:#071d2e!important;image-rendering:pixelated!important}
+  #invDetailName{font-size:15px!important;font-weight:900!important;letter-spacing:.3px}
+  #invDetailDesc{font-size:11px!important;line-height:1.35!important;color:#d4eaf5!important}
+  #btnInvAction,#btnInvTrash{min-height:40px!important;padding:7px 12px!important;border-radius:5px!important;font-size:11px!important}
+  #hotbarRow{display:flex!important;gap:8px!important;padding:8px 4px 3px!important;border-top:2px solid rgba(5,20,31,.45)!important;overflow-x:auto!important;scrollbar-width:thin}
+  #hotbarRow .inv-slot{width:58px!important;height:58px!important;min-width:58px!important;aspect-ratio:1/1!important}
+  #hotbarRow .inv-slot canvas{width:84%!important;height:84%!important}
+  @media(max-width:700px){#invDrawer{width:96vw!important;min-width:0!important}#invBody{padding:8px 7px!important;gap:8px!important}.inv-top-row{gap:5px!important}.inv-top-row:before{font-size:11px}.inv-tabs{flex-basis:100%!important;order:1}#invSearch{order:2;flex:1 1 100%!important;width:100%!important}#invFullGrid{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:7px!important;padding:6px!important;max-height:32vh!important}#invDetailBar{min-height:64px!important;gap:6px!important;padding:5px 6px!important}#invDetailIcon{width:50px!important;height:50px!important;flex-basis:50px!important}#invDetailName{font-size:12px!important}#invDetailDesc{font-size:9px!important}#btnInvAction,#btnInvTrash{min-height:33px!important;padding:4px 7px!important;font-size:9px!important}#hotbarRow .inv-slot{width:49px!important;height:49px!important;min-width:49px!important}}
+  @media(orientation:landscape) and (max-height:520px){#invDrawer{width:min(88vw,1040px)!important}#invFullGrid{grid-template-columns:repeat(8,minmax(0,1fr))!important;max-height:30vh!important}#invDetailBar{min-height:62px!important}}
+
 </style>
 </head>
 <body>
@@ -1702,7 +1731,7 @@ function renderInventory() {
     const s = document.createElement('div');
     s.className = 'inv-slot' + ((isHot?selectedHotbarId:selectedDetailId)===id?' selected':'') + (isEquipped(id)?' equipped':'');
     const c = document.createElement('canvas'); c.width=64; c.height=64;
-    c.setAttribute('aria-label', ITEMS[id]?.name || id);
+    c.setAttribute('aria-label', ITEMS[id]?.name || id); c.title = ITEMS[id]?.name || id;
     if (SPRITES[id]) {
       const cx=c.getContext('2d'); cx.imageSmoothingEnabled=false;
       cx.drawImage(SPRITES[id],0,0,64,64);
