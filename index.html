@@ -1809,6 +1809,28 @@ async function loadDirtRTTEX() {
   }
 }
 
+
+async function loadMainCharacterRTTEX() {
+  const path = './assets/characters/IMG_76242838-e5d6-4cd5-bb3c-06f983ad9872.rttex';
+  try {
+    const result = await loadRTTEX(path, { cache: 'no-store' });
+    if (!result?.canvas || !result.width || !result.height) throw new Error('Decoded character texture is empty');
+    window.GROW_WORLD_CHARACTER_SPRITE = result.canvas;
+    window.GROW_WORLD_CHARACTER_STATUS = {
+      state: 'loaded', source: path, width: result.width, height: result.height,
+      animation: 'single-pose-transform'
+    };
+    console.info('[GROW WORLD] Main character RTTEX loaded:', result.width + 'x' + result.height);
+    return true;
+  } catch (error) {
+    window.GROW_WORLD_CHARACTER_STATUS = {
+      state: 'fallback', source: path, error: String(error && error.message || error)
+    };
+    console.error('[GROW WORLD] Character RTTEX failed; procedural avatar remains active.', error);
+    return false;
+  }
+}
+
 // =========================================================================
 // 4. GAME STATE, DUAL-MODE FIREBASE & STRICT LOCK GUARDS
 // =========================================================================
@@ -3413,35 +3435,61 @@ function update(dt) {
 }
 
 function drawAvatar(x, y, o) {
-  ctx.save(); ctx.translate(Math.round(x+11), Math.round(y+15));
-  const t = performance.now()/1000;
-  if (o.wings) {
-    const fl = Math.sin(t*9)*4, it = ITEMS[o.wings];
-    ctx.fillStyle='#102438'; ctx.fillRect(-19,-7+fl,12,13); ctx.fillRect(7,-7+fl,12,13);
-    ctx.fillStyle=it?.c1||'#fff'; ctx.fillRect(-18,-6+fl,10,11); ctx.fillRect(8,-6+fl,10,11);
-    ctx.fillStyle=it?.c2||'#d7f0ff'; ctx.fillRect(-16,-3+fl,6,6); ctx.fillRect(10,-3+fl,6,6);
+  ctx.save();
+  const customSprite = o.useMainCharacter && window.GROW_WORLD_CHARACTER_SPRITE;
+  if (customSprite) {
+    // A single-pose RTTEX is animated with subtle whole-sprite transforms.
+    // True limb/frame animation will require additional character poses.
+    const phase = o.walkPhase || 0;
+    const moving = !!o.isMoving;
+    const jumping = !!o.isJumping;
+    const falling = !!o.isFalling;
+    const punch = (o.punchTimer || 0) > 0;
+    const bob = moving && !jumping && !falling ? Math.abs(Math.sin(phase * 2)) * 1.4 : Math.sin(performance.now()/420) * 0.55;
+    const stretchY = jumping ? 1.055 : (falling ? 0.94 : 1);
+    const stretchX = jumping ? 0.96 : (falling ? 1.035 : 1);
+    const lean = moving ? Math.sin(phase) * 0.045 : (punch ? 0.07 : 0);
+    ctx.translate(Math.round(x + 11), Math.round(y + 15 + bob));
+    ctx.scale((o.dir || 1) * stretchX, stretchY);
+    ctx.rotate(lean);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(window.GROW_WORLD_CHARACTER_SPRITE, -15, -17, 30, 34);
+    if (punch) {
+      ctx.strokeStyle = 'rgba(220,250,255,0.9)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(13, 2, 11, -1.25, 1.25); ctx.stroke();
+    }
+  } else {
+    ctx.translate(Math.round(x+11), Math.round(y+15));
+    const t = performance.now()/1000;
+    if (o.wings) {
+      const fl = Math.sin(t*9)*4, it = ITEMS[o.wings];
+      ctx.fillStyle='#102438'; ctx.fillRect(-19,-7+fl,12,13); ctx.fillRect(7,-7+fl,12,13);
+      ctx.fillStyle=it?.c1||'#fff'; ctx.fillRect(-18,-6+fl,10,11); ctx.fillRect(8,-6+fl,10,11);
+      ctx.fillStyle=it?.c2||'#d7f0ff'; ctx.fillRect(-16,-3+fl,6,6); ctx.fillRect(10,-3+fl,6,6);
+    }
+    if (o.cape) { ctx.fillStyle=ITEMS[o.cape]?.c1||'#d93014'; ctx.fillRect(-10,0,7,14); }
+    ctx.scale(o.dir||1, 1);
+    const sw = Math.sin(o.walkPhase||0)*4;
+    ctx.fillStyle='#1c120c'; ctx.fillRect(-6+sw,8,5,7); ctx.fillRect(1-sw,8,5,7);
+    ctx.fillStyle=o.feet==='air_shoes'?'#e63232':'#4a6ea8'; ctx.fillRect(-5+sw,9,3,5); ctx.fillRect(2-sw,9,3,5);
+    ctx.fillStyle='#1c120c'; ctx.fillRect(-7,1,14,9);
+    ctx.fillStyle=o.body==='diamond_armor'?'#25b8e8':'#2d87c4'; ctx.fillRect(-5,2,10,7);
+    ctx.fillStyle='#1c120c'; ctx.fillRect(-11,-18,22,20);
+    ctx.fillStyle=SKIN_COLORS[o.skin||0]; ctx.fillRect(-9,-16,18,16);
+    ctx.fillStyle=HAIR_STYLES[o.hair||0]?.color||'#5c3820'; ctx.fillRect(-10,-19,20,6); ctx.fillRect(-10,-15,4,6);
+    ctx.fillStyle='#1c120c'; ctx.fillRect(-5,-11,3,5); ctx.fillRect(3,-11,3,5);
+    ctx.fillStyle='#fff'; ctx.fillRect(-4,-10,1,2); ctx.fillRect(4,-10,1,2);
+    if (o.face==='cyber_visor') { ctx.fillStyle='#26f0ff'; ctx.fillRect(-7,-11,15,4); }
+    if (o.face==='ninja_mask') { ctx.fillStyle='#1f2329'; ctx.fillRect(-8,-6,17,7); }
+    if (o.hat==='crown') { ctx.fillStyle='#ffd233'; ctx.fillRect(-8,-23,16,5); ctx.fillRect(-8,-26,3,3); ctx.fillRect(-1,-27,3,4); ctx.fillRect(5,-26,3,3); }
+    else if (o.hat==='halo') { ctx.strokeStyle='#ffe047'; ctx.lineWidth=2; ctx.beginPath(); ctx.ellipse(0,-24,9,3,0,0,Math.PI*2); ctx.stroke(); }
+    else if (o.hat==='wizard_hat') { ctx.fillStyle='#3c248c'; ctx.fillRect(-10,-20,20,3); ctx.fillRect(-6,-28,12,8); }
+    const pe = o.punchTimer>0 ? 10 : 0;
+    ctx.fillStyle='#1c120c'; ctx.fillRect(4+pe,1,7,7); ctx.fillStyle=SKIN_COLORS[o.skin||0]; ctx.fillRect(5+pe,2,5,5);
+    if (o.hand) { ctx.fillStyle=ITEMS[o.hand]?.c1||'#52b5e8'; ctx.fillRect(8+pe,-8,4,13); }
+    if (o.punchTimer>0) { ctx.strokeStyle='rgba(220,250,255,0.9)'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(14,3,13,-1.3,1.3); ctx.stroke(); }
   }
-  if (o.cape) { ctx.fillStyle=ITEMS[o.cape]?.c1||'#d93014'; ctx.fillRect(-10,0,7,14); }
-  ctx.scale(o.dir||1, 1);
-  const sw = Math.sin(o.walkPhase||0)*4;
-  ctx.fillStyle='#1c120c'; ctx.fillRect(-6+sw,8,5,7); ctx.fillRect(1-sw,8,5,7);
-  ctx.fillStyle=o.feet==='air_shoes'?'#e63232':'#4a6ea8'; ctx.fillRect(-5+sw,9,3,5); ctx.fillRect(2-sw,9,3,5);
-  ctx.fillStyle='#1c120c'; ctx.fillRect(-7,1,14,9);
-  ctx.fillStyle=o.body==='diamond_armor'?'#25b8e8':'#2d87c4'; ctx.fillRect(-5,2,10,7);
-  ctx.fillStyle='#1c120c'; ctx.fillRect(-11,-18,22,20);
-  ctx.fillStyle=SKIN_COLORS[o.skin||0]; ctx.fillRect(-9,-16,18,16);
-  ctx.fillStyle=HAIR_STYLES[o.hair||0]?.color||'#5c3820'; ctx.fillRect(-10,-19,20,6); ctx.fillRect(-10,-15,4,6);
-  ctx.fillStyle='#1c120c'; ctx.fillRect(-5,-11,3,5); ctx.fillRect(3,-11,3,5);
-  ctx.fillStyle='#fff'; ctx.fillRect(-4,-10,1,2); ctx.fillRect(4,-10,1,2);
-  if (o.face==='cyber_visor') { ctx.fillStyle='#26f0ff'; ctx.fillRect(-7,-11,15,4); }
-  if (o.face==='ninja_mask') { ctx.fillStyle='#1f2329'; ctx.fillRect(-8,-6,17,7); }
-  if (o.hat==='crown') { ctx.fillStyle='#ffd233'; ctx.fillRect(-8,-23,16,5); ctx.fillRect(-8,-26,3,3); ctx.fillRect(-1,-27,3,4); ctx.fillRect(5,-26,3,3); }
-  else if (o.hat==='halo') { ctx.strokeStyle='#ffe047'; ctx.lineWidth=2; ctx.beginPath(); ctx.ellipse(0,-24,9,3,0,0,Math.PI*2); ctx.stroke(); }
-  else if (o.hat==='wizard_hat') { ctx.fillStyle='#3c248c'; ctx.fillRect(-10,-20,20,3); ctx.fillRect(-6,-28,12,8); }
-  const pe = o.punchTimer>0 ? 10 : 0;
-  ctx.fillStyle='#1c120c'; ctx.fillRect(4+pe,1,7,7); ctx.fillStyle=SKIN_COLORS[o.skin||0]; ctx.fillRect(5+pe,2,5,5);
-  if (o.hand) { ctx.fillStyle=ITEMS[o.hand]?.c1||'#52b5e8'; ctx.fillRect(8+pe,-8,4,13); }
-  if (o.punchTimer>0) { ctx.strokeStyle='rgba(220,250,255,0.9)'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(14,3,13,-1.3,1.3); ctx.stroke(); }
   ctx.restore();
 
   ctx.font='bold 11px Trebuchet MS, sans-serif'; ctx.textAlign='center';
@@ -3549,7 +3597,7 @@ function render() {
   npcs.forEach(n => drawAvatar(n.x,n.y,{...n,speech:n.speechTimer>0?n.speech:''}));
   Object.values(remotePlayers).forEach(rp => drawAvatar(rp.x,rp.y,{name:rp.name,dir:rp.dir,...rp.equipped,punchTimer:rp.punch?0.12:0,speech:rp.bubble}));
   if (mode==='play' && !(player.invuln>0 && Math.floor(now/80)%2===0)) {
-    drawAvatar(player.x,player.y,{name:profile.name,dir:player.dir,skin:profile.skin,hair:profile.hair,...profile.equipped,walkPhase:player.walkPhase,punchTimer:player.punchTimer,isOwner:world.lock?.ownerUid===getEffectiveUid(),speech:player.speechTimer>0?player.speech:''});
+    drawAvatar(player.x,player.y,{name:profile.name,dir:player.dir,skin:profile.skin,hair:profile.hair,...profile.equipped,walkPhase:player.walkPhase,punchTimer:player.punchTimer,isMoving:Math.abs(player.vx)>8,isJumping:!player.onGround&&player.vy<0,isFalling:!player.onGround&&player.vy>=0,useMainCharacter:true,isOwner:world.lock?.ownerUid===getEffectiveUid(),speech:player.speechTimer>0?player.speech:''});
   }
   particles.forEach(p => { ctx.fillStyle=p.color; ctx.fillRect(Math.round(p.x),Math.round(p.y),p.size,p.size); });
   ctx.font='bold 12px Trebuchet MS, sans-serif'; ctx.textAlign='center';
@@ -3671,7 +3719,7 @@ document.getElementById('btnInvTrash').onclick = () => { if(selectedDetailId!=='
 // Boot
 window.addEventListener('load', async () => {
   await loadExtendedItemDatabase();
-  resize(); buildSprites(); await loadDirtRTTEX(); loadLocal(); loadWorld('START'); updateHUD(); renderInventory(); updateConnUI();
+  resize(); buildSprites(); await loadDirtRTTEX(); await loadMainCharacterRTTEX(); loadLocal(); loadWorld('START'); updateHUD(); renderInventory(); updateConnUI();
   const savedCfg = localStorage.getItem(CFG_KEY);
   if (DEFAULT_FIREBASE_CONFIG) connectFirebase(DEFAULT_FIREBASE_CONFIG);
   else if (savedCfg) { try { connectFirebase(JSON.parse(savedCfg)); } catch (_) {} }
