@@ -1751,7 +1751,6 @@ function updateAssetDiagnostics(status) {
     'Channels decoded: ' + (status.textureMetadata?.channels ?? 'not reported'),
     'RGB range: ' + (status.textureMetadata?.pixelStats ? 'R '+status.textureMetadata.pixelStats.minR+'-'+status.textureMetadata.pixelStats.maxR+', G '+status.textureMetadata.pixelStats.minG+'-'+status.textureMetadata.pixelStats.maxG+', B '+status.textureMetadata.pixelStats.minB+'-'+status.textureMetadata.pixelStats.maxB : 'not reported'),
     'Alpha pixels: ' + (status.textureMetadata?.pixelStats ? 'transparent '+status.textureMetadata.pixelStats.transparentPixels+', opaque '+status.textureMetadata.pixelStats.opaquePixels+', partial '+status.textureMetadata.pixelStats.partialAlphaPixels : 'not reported'),
-    'Background cleanup: ' + (status.textureMetadata?.backgroundCleanup ? status.textureMetadata.backgroundCleanup.removedPixels + ' edge-connected black pixels removed' : 'not applied'),
     'First RGBA: ' + (status.textureMetadata?.pixelStats?.firstRGBA?.join(',') || 'not reported'),
     'Decoder: original-dimension pixel buffer v5 diagnostics'
   ];
@@ -1829,11 +1828,7 @@ async function loadDirtRTTEX() {
 async function loadMainCharacterRTTEX() {
   const path = './assets/characters/IMG_76242838-e5d6-4cd5-bb3c-06f983ad9872.rttex';
   try {
-    const result = await loadRTTEX(path, {
-      cache: 'no-store',
-      flipY: true,
-      removeEdgeBlackBackground: true
-    });
+    const result = await loadRTTEX(path, { cache: 'no-store', flipY: true });
     if (!result?.canvas || !result.width || !result.height) throw new Error('Decoded character texture is empty');
     window.GROW_WORLD_CHARACTER_SPRITE = result.canvas;
     window.GROW_WORLD_CHARACTER_STATUS = {
