@@ -5,7 +5,7 @@
     "height": 64,
     "anchor": "feet-center"
   },
-  "assetConvention": "Put RTTEX files under assets/characters/equipment/. Add one manifest item per texture. The slot must match an equipped slot key.",
+  "assetConvention": "Place RTTEX files under assets/characters/equipment/. Register each item below with a unique id, a supported slot, and a texture path. Per-item scale and pixel offsets are optional.",
   "slots": {
     "wings": {
       "layer": "back",
@@ -15,9 +15,21 @@
       "layer": "back",
       "anchor": "back-center"
     },
+    "back": {
+      "layer": "back",
+      "anchor": "back-center"
+    },
     "hat": {
       "layer": "front",
       "anchor": "head-top"
+    },
+    "hair": {
+      "layer": "front",
+      "anchor": "head"
+    },
+    "head": {
+      "layer": "front",
+      "anchor": "head-center"
     },
     "face": {
       "layer": "front",
@@ -32,6 +44,10 @@
       "anchor": "right-hand"
     },
     "feet": {
+      "layer": "front",
+      "anchor": "feet-center"
+    },
+    "shoes": {
       "layer": "front",
       "anchor": "feet-center"
     }
