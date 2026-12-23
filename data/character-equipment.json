@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "baseCharacter": {
+    "width": 48,
+    "height": 64,
+    "anchor": "feet-center"
+  },
+  "assetConvention": "Place RTTEX files under assets/characters/equipment/ and add each file to items below.",
+  "slots": {
+    "wings": {
+      "layer": "back",
+      "anchor": "upper-back"
+    },
+    "back": {
+      "layer": "back",
+      "anchor": "back-center"
+    },
+    "head": {
+      "layer": "front",
+      "anchor": "head-center"
+    },
+    "face": {
+      "layer": "front",
+      "anchor": "face-center"
+    },
+    "body": {
+      "layer": "front",
+      "anchor": "torso-center"
+    },
+    "hand": {
+      "layer": "front",
+      "anchor": "right-hand"
+    },
+    "feet": {
+      "layer": "front",
+      "anchor": "feet-center"
+    }
+  },
+  "items": []
+}
