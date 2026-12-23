@@ -1738,7 +1738,12 @@ function updateAssetDiagnostics(status) {
     'Decoded: ' + (status.width && status.height ? status.width + ' x ' + status.height : 'not available'),
     'SPRITES.dirt: ' + (sprite ? sprite.width + ' x ' + sprite.height : 'missing'),
     'Replaced procedural sprite: ' + (status.replaced ? 'YES' : 'NO'),
-    'Error: ' + (status.error || 'none')
+    'Error: ' + (status.error || 'none'),
+    '',
+    'MAIN CHARACTER RTTEX: ' + (status.character === 'loaded' ? 'LOADED' : status.character === 'fallback' ? 'FAILED / PROCEDURAL AVATAR' : 'NOT CHECKED'),
+    'Character source: ' + (status.characterSource || './assets/characters/IMG_76242838-e5d6-4cd5-bb3c-06f983ad9872.rttex'),
+    'Character size: ' + (status.characterWidth && status.characterHeight ? status.characterWidth + ' x ' + status.characterHeight : 'not available'),
+    'Character error: ' + (status.characterError || 'none')
   ];
   panel.innerHTML = '';
   const heading = document.createElement('strong');
@@ -1752,7 +1757,8 @@ function updateAssetDiagnostics(status) {
   const previews = [
     ['CURRENT IN WORLD', sprite],
     ['NORMAL ROW ORDER', candidates.normal],
-    ['VERTICALLY FLIPPED', candidates.flipped]
+    ['VERTICALLY FLIPPED', candidates.flipped],
+    ['MAIN CHARACTER RTTEX', window.GROW_WORLD_CHARACTER_SPRITE]
   ];
   for (const [label, image] of previews) {
     if (!image) continue;
@@ -1820,12 +1826,22 @@ async function loadMainCharacterRTTEX() {
       state: 'loaded', source: path, width: result.width, height: result.height,
       animation: 'single-pose-transform'
     };
+    updateAssetDiagnostics({
+      ...(window.GROW_WORLD_ASSET_STATUS || {}),
+      character: 'loaded', characterSource: path,
+      characterWidth: result.width, characterHeight: result.height
+    });
     console.info('[GROW WORLD] Main character RTTEX loaded:', result.width + 'x' + result.height);
     return true;
   } catch (error) {
     window.GROW_WORLD_CHARACTER_STATUS = {
       state: 'fallback', source: path, error: String(error && error.message || error)
     };
+    updateAssetDiagnostics({
+      ...(window.GROW_WORLD_ASSET_STATUS || {}),
+      character: 'fallback', characterSource: path,
+      characterError: String(error && error.message || error)
+    });
     console.error('[GROW WORLD] Character RTTEX failed; procedural avatar remains active.', error);
     return false;
   }
