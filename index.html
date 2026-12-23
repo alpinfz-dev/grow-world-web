@@ -1744,7 +1744,15 @@ function updateAssetDiagnostics(status) {
     'Character source: ' + (status.characterSource || './assets/characters/IMG_76242838-e5d6-4cd5-bb3c-06f983ad9872.rttex'),
     'Character size: ' + (status.characterWidth && status.characterHeight ? status.characterWidth + ' x ' + status.characterHeight : 'not available'),
     'Character error: ' + (status.characterError || 'none'),
-    'Decoder: original-dimension pixel buffer v4'
+    'Texture format: ' + (status.textureMetadata?.format ?? 'not reported'),
+    'Alpha flag: ' + (status.textureMetadata?.usesAlpha ?? 'not reported'),
+    'Compressed flag: ' + (status.textureMetadata?.alreadyCompressed ?? 'not reported'),
+    'Mip size / payload: ' + (status.textureMetadata ? status.textureMetadata.mipDataSize + ' / ' + status.textureMetadata.payloadBytes : 'not reported'),
+    'Channels decoded: ' + (status.textureMetadata?.channels ?? 'not reported'),
+    'RGB range: ' + (status.textureMetadata?.pixelStats ? 'R '+status.textureMetadata.pixelStats.minR+'-'+status.textureMetadata.pixelStats.maxR+', G '+status.textureMetadata.pixelStats.minG+'-'+status.textureMetadata.pixelStats.maxG+', B '+status.textureMetadata.pixelStats.minB+'-'+status.textureMetadata.pixelStats.maxB : 'not reported'),
+    'Alpha pixels: ' + (status.textureMetadata?.pixelStats ? 'transparent '+status.textureMetadata.pixelStats.transparentPixels+', opaque '+status.textureMetadata.pixelStats.opaquePixels+', partial '+status.textureMetadata.pixelStats.partialAlphaPixels : 'not reported'),
+    'First RGBA: ' + (status.textureMetadata?.pixelStats?.firstRGBA?.join(',') || 'not reported'),
+    'Decoder: original-dimension pixel buffer v5 diagnostics'
   ];
   panel.innerHTML = '';
   const heading = document.createElement('strong');
@@ -1825,12 +1833,14 @@ async function loadMainCharacterRTTEX() {
     window.GROW_WORLD_CHARACTER_SPRITE = result.canvas;
     window.GROW_WORLD_CHARACTER_STATUS = {
       state: 'loaded', source: path, width: result.width, height: result.height,
-      animation: 'single-pose-transform'
+      animation: 'single-pose-transform',
+      textureMetadata: result.metadata
     };
     updateAssetDiagnostics({
       ...(window.GROW_WORLD_ASSET_STATUS || {}),
       character: 'loaded', characterSource: path,
-      characterWidth: result.width, characterHeight: result.height
+      characterWidth: result.width, characterHeight: result.height,
+      textureMetadata: result.metadata
     });
     console.info('[GROW WORLD] Main character RTTEX loaded:', result.width + 'x' + result.height);
     return true;
