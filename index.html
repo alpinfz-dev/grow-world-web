@@ -3478,7 +3478,7 @@ function drawAvatar(x, y, o) {
     const jumping = !!o.isJumping;
     const falling = !!o.isFalling;
     const punch = (o.punchTimer || 0) > 0;
-    const drawHeight = 34;
+    const drawHeight = 44;
     const drawWidth = drawHeight * (sprite.width / sprite.height);
     const walkWave = moving && !jumping && !falling ? Math.sin(phase) : 0;
     const bob = moving && !jumping && !falling
