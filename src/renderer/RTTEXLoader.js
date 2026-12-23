@@ -99,9 +99,11 @@ export async function decodeRTTEX(buffer, options = {}) {
   const mipDataSize = mipView.getInt32(8, true);
   const pixelOffset = RTTXTR_HEADER_SIZE;
   const channels = usesAlpha ? 4 : 3;
-  const sourceStride = width * channels;
-  const sourceBytesNeeded = sourceStride * originalHeight;
-  const outputBytes = originalWidth * originalHeight * channels;
+  // Growtopia RTTEX stores the base pixel buffer tightly packed at the
+  // original dimensions, even when width/height in the header are padded
+  // to powers of two. Do not apply padded-width row strides to this payload.
+  const sourceBytesNeeded = originalWidth * originalHeight * channels;
+  const outputBytes = originalWidth * originalHeight * 4;
   const payloadBytes = raw.length - pixelOffset;
   const metadata = {
     format, width, height, originalWidth, originalHeight,
@@ -110,43 +112,30 @@ export async function decodeRTTEX(buffer, options = {}) {
     sourceBytesNeeded, channels
   };
 
-  // Match the reference RTTEX reader: crop the padded texture to
-  // originalWidth/originalHeight, while stepping rows by padded width.
   // format=5121 is GL_UNSIGNED_BYTE; bUsesAlpha selects RGB vs RGBA.
   const availableMipBytes = mipDataSize > 0 ? Math.min(mipDataSize, payloadBytes) : payloadBytes;
   if (availableMipBytes < sourceBytesNeeded || raw.length < pixelOffset + sourceBytesNeeded) {
-    throw new Error('RTTEX base mip is shorter than its padded row layout: ' +
+    throw new Error('RTTEX base mip is shorter than its original-dimension pixel buffer: ' +
       JSON.stringify(metadata));
   }
 
   const source = raw.subarray(pixelOffset, pixelOffset + sourceBytesNeeded);
-  let cropped;
+  let rgba;
   if (usesAlpha) {
-    cropped = new Uint8Array(outputBytes);
-    const sourceRowBytes = sourceStride;
-    const targetRowBytes = originalWidth * 4;
-    for (let y = 0; y < originalHeight; y++) {
-      const from = y * sourceRowBytes;
-      cropped.set(source.subarray(from, from + targetRowBytes), y * targetRowBytes);
-    }
+    rgba = new Uint8Array(outputBytes);
+    rgba.set(source);
   } else {
-    const rgb = new Uint8Array(originalWidth * originalHeight * 3);
-    const targetRowBytes = originalWidth * 3;
-    for (let y = 0; y < originalHeight; y++) {
-      const from = y * sourceStride;
-      rgb.set(source.subarray(from, from + targetRowBytes), y * targetRowBytes);
-    }
-    cropped = new Uint8Array(originalWidth * originalHeight * 4);
-    for (let src = 0, dst = 0; src < rgb.length; src += 3, dst += 4) {
-      cropped[dst] = rgb[src];
-      cropped[dst + 1] = rgb[src + 1];
-      cropped[dst + 2] = rgb[src + 2];
-      cropped[dst + 3] = 255;
+    rgba = new Uint8Array(outputBytes);
+    for (let src = 0, dst = 0; src < source.length; src += 3, dst += 4) {
+      rgba[dst] = source[src];
+      rgba[dst + 1] = source[src + 1];
+      rgba[dst + 2] = source[src + 2];
+      rgba[dst + 3] = 255;
     }
   }
 
   return {
-    canvas: rgbaToCanvas(cropped, originalWidth, originalHeight, options.flipY === true),
+    canvas: rgbaToCanvas(rgba, originalWidth, originalHeight, options.flipY === true),
     width: originalWidth,
     height: originalHeight,
     metadata
