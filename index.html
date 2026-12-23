@@ -1744,11 +1744,11 @@ async function loadDirtRTTEX() {
     const textureView = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
     const width = textureView.getUint32(8, true);
     const height = textureView.getUint32(12, true);
-    // RTTXTR header is 128 bytes; offset 124 is still header metadata.
-    const pixelOffset = 128;
+    // RTTXTR header is 124 bytes; RGBA pixels begin immediately after it.
+    const pixelOffset = 124;
     const pixelLength = width * height * 4;
     if (!width || !height || width > 2048 || height > 2048 ||
-        pixelOffset + pixelLength > raw.length) {
+        pixelOffset + pixelLength !== raw.length) {
       throw new Error('Unsupported RTTXTR dimensions or pixel layout');
     }
     const canvas = document.createElement('canvas');
