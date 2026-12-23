@@ -3456,6 +3456,9 @@ function update(dt) {
 function drawAvatar(x, y, o) {
   drawPixelAvatar(ctx, x, y, {
     ...o,
+    isMoving: o.isMoving ?? Math.abs(o.vx || 0) > 8,
+    isJumping: o.isJumping ?? (o.onGround === false && (o.vy || 0) < 0),
+    isFalling: o.isFalling ?? (o.onGround === false && (o.vy || 0) >= 0),
     blink: (o.blinkTimer || 0) > 4.04
   }, ITEMS, window.GROW_WORLD_EQUIPMENT_ASSETS || {});
 }
