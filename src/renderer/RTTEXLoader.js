@@ -74,16 +74,59 @@ export async function decodeRTTEX(buffer, options = {}) {
     throw new Error('Unsupported RTTXTR dimensions');
   }
 
-  const rgbaLength = width * height * 4;
-  const pixelEnd = RTTXTR_HEADER_SIZE + rgbaLength;
-  if (pixelEnd !== raw.length) {
-    throw new Error('RTTXTR RGBA length mismatch: expected ' + pixelEnd + ', got ' + raw.length);
+  // RTTEX uses a 100-byte texture header followed by one or more
+  // 24-byte mip headers. Pixel data is not guaranteed to be RGBA8:
+  // RGB, RGBA and GPU-compressed/embedded formats are also valid.
+  const format = textureView.getInt32(16, true);
+  const originalHeight = textureView.getInt32(20, true);
+  const originalWidth = textureView.getInt32(24, true);
+  const usesAlpha = raw[28] !== 0;
+  const alreadyCompressed = raw[29] !== 0;
+  const mipmapCount = textureView.getInt32(32, true);
+  const mipHeaderOffset = 100;
+  const mipHeight = raw.length >= mipHeaderOffset + 24
+    ? new DataView(raw.buffer, raw.byteOffset + mipHeaderOffset, 24).getInt32(0, true) : 0;
+  const mipWidth = raw.length >= mipHeaderOffset + 24
+    ? new DataView(raw.buffer, raw.byteOffset + mipHeaderOffset, 24).getInt32(4, true) : 0;
+  const mipDataSize = raw.length >= mipHeaderOffset + 24
+    ? new DataView(raw.buffer, raw.byteOffset + mipHeaderOffset, 24).getInt32(8, true) : 0;
+  const pixelOffset = RTTXTR_HEADER_SIZE;
+  const payloadBytes = raw.length - pixelOffset;
+  const channels = usesAlpha ? 4 : 3;
+  const expectedBytes = width * height * channels;
+  const metadata = {
+    format, originalWidth, originalHeight, usesAlpha, alreadyCompressed,
+    mipmapCount, mipWidth, mipHeight, mipDataSize, payloadBytes
+  };
+
+  if (payloadBytes !== expectedBytes) {
+    throw new Error(
+      'Unsupported RTTEX pixel layout: ' +
+      JSON.stringify(metadata) +
+      '; expected ' + expectedBytes + ' bytes for ' + channels + '-channel pixels'
+    );
+  }
+
+  // Convert RGB to RGBA for Canvas; preserve the alpha channel when present.
+  let rgba;
+  if (usesAlpha) {
+    rgba = raw.subarray(pixelOffset, raw.length);
+  } else {
+    const rgb = raw.subarray(pixelOffset, raw.length);
+    rgba = new Uint8Array(width * height * 4);
+    for (let src = 0, dst = 0; src < rgb.length; src += 3, dst += 4) {
+      rgba[dst] = rgb[src];
+      rgba[dst + 1] = rgb[src + 1];
+      rgba[dst + 2] = rgb[src + 2];
+      rgba[dst + 3] = 255;
+    }
   }
 
   return {
-    canvas: rgbaToCanvas(raw.subarray(RTTXTR_HEADER_SIZE, pixelEnd), width, height, options.flipY === true),
+    canvas: rgbaToCanvas(rgba, width, height, options.flipY === true),
     width,
-    height
+    height,
+    metadata
   };
 }
 
