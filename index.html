@@ -1761,7 +1761,7 @@ async function loadDirtRTTEX() {
     const dirt = registry.get('dirt');
     if (!dirt || dirt.localItemId !== 'dirt') throw new Error('Dirt texture mapping is missing or invalid');
 
-    const result = await loadRTTEX(dirt.texture, { cache: 'no-store' });
+    const result = await loadRTTEX(dirt.texture, { cache: 'no-store', flipY: true });
     const atlas = new TextureAtlas();
     const sprite = atlas.register(dirt.key, result.canvas, dirt.region || null);
     if (!sprite || sprite.width !== result.width || sprite.height !== result.height) {
