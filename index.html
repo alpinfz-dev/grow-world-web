@@ -1122,6 +1122,7 @@
 <script type="module">
 import { loadRTTEX } from './src/renderer/RTTEXLoader.js?v=character-original-dimensions-4';
 import { createOriginalHumanSprite, drawCharacterEquipmentLayers, loadCharacterEquipment } from './src/character/CharacterEquipment.js?v=human-avatar-v2';
+import { drawAvatar as drawPixelAvatar, updateCharacterAnimation } from './src/character/CharacterRenderer.js?v=custom-pixel-avatar-v1';
 import { TextureAtlas } from './src/renderer/TextureAtlas.js';
 import { ItemRegistry } from './src/renderer/ItemRegistry.js';
 // Optional Firebase v11 ESM multiplayer imports (loaded dynamically only if configured)
@@ -1829,42 +1830,29 @@ async function loadDirtRTTEX() {
 
 async function loadMainCharacterRTTEX() {
   try {
-    // GROW WORLD now uses its own human-shaped pixel character. The legacy
-    // imported RTTEX is intentionally not used as the base avatar.
-    const sprite = createOriginalHumanSprite();
-    if (!sprite || !sprite.width || !sprite.height) throw new Error('Original human sprite generation failed');
-    window.GROW_WORLD_CHARACTER_SPRITE = sprite;
+    // Character body is rendered by CharacterRenderer; RTTEX remains for modular wearables.
     window.GROW_WORLD_EQUIPMENT_ASSETS = await loadCharacterEquipment(loadRTTEX);
     window.GROW_WORLD_CHARACTER_STATUS = {
-      state: 'loaded', source: 'procedural-original-human-v1',
-      width: sprite.width, height: sprite.height,
-      animation: 'procedural-pose-transform',
+      state: 'loaded', source: 'custom-pixel-avatar-v1',
+      width: 22, height: 30, animation: 'pixel-drawn',
       equipmentSlots: Object.keys(window.GROW_WORLD_EQUIPMENT_ASSETS || {})
     };
     updateAssetDiagnostics({
       ...(window.GROW_WORLD_ASSET_STATUS || {}),
-      character: 'original human loaded',
-      characterSource: 'procedural-original-human-v1',
-      characterWidth: sprite.width, characterHeight: sprite.height,
+      character: 'custom pixel avatar loaded',
+      characterSource: 'custom-pixel-avatar-v1',
+      characterWidth: 22, characterHeight: 30,
       textureMetadata: null
     });
-    console.info('[GROW WORLD] Original human character ready:', sprite.width + 'x' + sprite.height);
+    console.info('[GROW WORLD] Custom pixel avatar renderer ready.');
     return true;
   } catch (error) {
-    window.GROW_WORLD_CHARACTER_STATUS = {
-      state: 'fallback', source: 'procedural-original-human-v1',
-      error: String(error && error.message || error)
-    };
-    updateAssetDiagnostics({
-      ...(window.GROW_WORLD_ASSET_STATUS || {}),
-      character: 'original human fallback',
-      characterError: String(error && error.message || error)
-    });
-    console.error('[GROW WORLD] Original human character failed:', error);
+    window.GROW_WORLD_CHARACTER_STATUS = { state:'fallback', source:'custom-pixel-avatar-v1', error:String(error && error.message || error) };
+    updateAssetDiagnostics({ ...(window.GROW_WORLD_ASSET_STATUS || {}), character:'custom pixel avatar ready; equipment unavailable' });
+    console.warn('[GROW WORLD] Wearable RTTEX loading failed; built-in color cosmetics remain available.', error);
     return false;
   }
-}
-// =========================================================================
+}// =========================================================================
 // 4. GAME STATE, DUAL-MODE FIREBASE & STRICT LOCK GUARDS
 // =========================================================================
 const SAVE_KEY = 'growingss_save_v2';
@@ -3359,12 +3347,12 @@ function update(dt) {
     if (!isSolid(Math.floor((nx+(n.vx>0?20:0))/T), Math.floor((n.y+15)/T))) n.x=nx; else n.vx=-n.vx;
     let ny = n.y + n.vy*dt, fy = Math.floor((ny+30)/T), mx = Math.floor((n.x+11)/T);
     if (n.vy>0 && (isSolid(mx,fy)||isPlat(mx,fy))) { n.y=fy*T-30; n.vy=0; } else n.y=ny;
-    if (Math.abs(n.vx)>4) n.walkPhase += dt*9;
+    updateCharacterAnimation(n, dt, Math.abs(n.vx)>4);
     n.chatTimer -= dt; if (n.chatTimer<=0 && mode==='play') { n.chatTimer=7+Math.random()*10; n.speech=n.lines[Math.floor(Math.random()*n.lines.length)]; n.speechTimer=4.5; }
     if (n.speechTimer>0) n.speechTimer-=dt;
   });
   // Lerp remote online players
-  Object.values(remotePlayers).forEach(rp => { rp.x += (rp.tx-rp.x)*0.22; rp.y += (rp.ty-rp.y)*0.22; });
+  Object.values(remotePlayers).forEach(rp => { rp.x += (rp.tx-rp.x)*0.22; rp.y += (rp.ty-rp.y)*0.22; updateCharacterAnimation(rp, dt, Math.abs((rp.tx||rp.x)-rp.x)>1); });
   if (mode !== 'play') return;
 
   const spd = profile.equipped.feet==='air_shoes' ? 225 : 178;
@@ -3373,7 +3361,7 @@ function update(dt) {
   const footId = world.tiles[Math.floor((player.y+player.h+2)/T)]?.[Math.floor((player.x+player.w/2)/T)];
   const conv = ITEMS[footId]?.conv || 0;
   player.vx = mv*spd + conv*70;
-  if (mv) { player.dir=mv; player.walkPhase+=dt*13; } else player.walkPhase=0;
+  if (mv) player.dir=mv;
 
   let g = 940;
   if (profile.equipped.wings && player.vy>60 && keys.jump) g = 330;
@@ -3412,8 +3400,7 @@ function update(dt) {
   if (ot === 'spikes' && player.invuln<=0) { AudioFX.ouch(); respawnPlayer(); }
 
   if (player.invuln>0) player.invuln-=dt;
-  if (player.punchTimer>0) player.punchTimer-=dt;
-  if (player.speechTimer>0) player.speechTimer-=dt;
+  updateCharacterAnimation(player, dt, Math.abs(mv)>0);
   player.blinkTimer = (player.blinkTimer+dt)%4.2;
 
   punchCooldown -= dt;
@@ -3468,82 +3455,10 @@ function update(dt) {
 }
 
 function drawAvatar(x, y, o) {
-  ctx.save();
-  const customSprite = o.useMainCharacter && window.GROW_WORLD_CHARACTER_SPRITE;
-  if (customSprite) {
-    // The supplied RTTEX is one 186x271 pose, not a frame sheet. Keep its
-    // original aspect ratio and anchor the feet to the physics body.
-    const sprite = window.GROW_WORLD_CHARACTER_SPRITE;
-    const phase = o.walkPhase || 0;
-    const moving = !!o.isMoving;
-    const jumping = !!o.isJumping;
-    const falling = !!o.isFalling;
-    const punch = (o.punchTimer || 0) > 0;
-    const drawHeight = 44;
-    const drawWidth = drawHeight * (sprite.width / sprite.height);
-    const walkWave = moving && !jumping && !falling ? Math.sin(phase) : 0;
-    const bob = moving && !jumping && !falling
-      ? Math.abs(Math.sin(phase * 2)) * 1.15
-      : Math.sin(performance.now() / 520) * 0.35;
-    const stretchY = jumping ? 1.045 : (falling ? 0.965 : (moving ? 1 - Math.abs(walkWave) * 0.018 : 1));
-    const stretchX = jumping ? 0.975 : (falling ? 1.02 : (moving ? 1 + Math.abs(walkWave) * 0.018 : 1));
-    const lean = moving ? walkWave * 0.055 : (punch ? 0.095 : 0);
-    ctx.translate(Math.round(x + player.w / 2), Math.round(y + player.h + bob));
-    ctx.scale((o.dir || 1) * stretchX, stretchY);
-    ctx.rotate(lean);
-    ctx.imageSmoothingEnabled = false;
-    drawCharacterEquipmentLayers(
-      ctx, sprite, drawWidth, drawHeight,
-      profile.equipped || {},
-      window.GROW_WORLD_EQUIPMENT_ASSETS || {}
-    );
-    if (punch) {
-      ctx.strokeStyle = 'rgba(220,250,255,0.92)';
-      ctx.lineWidth = 1.7;
-      ctx.beginPath(); ctx.arc(drawWidth * 0.34, -drawHeight * 0.58, 7, -1.15, 1.15); ctx.stroke();
-    }
-  } else {
-    ctx.translate(Math.round(x+11), Math.round(y+15));
-    const t = performance.now()/1000;
-    if (o.wings) {
-      const fl = Math.sin(t*9)*4, it = ITEMS[o.wings];
-      ctx.fillStyle='#102438'; ctx.fillRect(-19,-7+fl,12,13); ctx.fillRect(7,-7+fl,12,13);
-      ctx.fillStyle=it?.c1||'#fff'; ctx.fillRect(-18,-6+fl,10,11); ctx.fillRect(8,-6+fl,10,11);
-      ctx.fillStyle=it?.c2||'#d7f0ff'; ctx.fillRect(-16,-3+fl,6,6); ctx.fillRect(10,-3+fl,6,6);
-    }
-    if (o.cape) { ctx.fillStyle=ITEMS[o.cape]?.c1||'#d93014'; ctx.fillRect(-10,0,7,14); }
-    ctx.scale(o.dir||1, 1);
-    const sw = Math.sin(o.walkPhase||0)*4;
-    ctx.fillStyle='#1c120c'; ctx.fillRect(-6+sw,8,5,7); ctx.fillRect(1-sw,8,5,7);
-    ctx.fillStyle=o.feet==='air_shoes'?'#e63232':'#4a6ea8'; ctx.fillRect(-5+sw,9,3,5); ctx.fillRect(2-sw,9,3,5);
-    ctx.fillStyle='#1c120c'; ctx.fillRect(-7,1,14,9);
-    ctx.fillStyle=o.body==='diamond_armor'?'#25b8e8':'#2d87c4'; ctx.fillRect(-5,2,10,7);
-    ctx.fillStyle='#1c120c'; ctx.fillRect(-11,-18,22,20);
-    ctx.fillStyle=SKIN_COLORS[o.skin||0]; ctx.fillRect(-9,-16,18,16);
-    ctx.fillStyle=HAIR_STYLES[o.hair||0]?.color||'#5c3820'; ctx.fillRect(-10,-19,20,6); ctx.fillRect(-10,-15,4,6);
-    ctx.fillStyle='#1c120c'; ctx.fillRect(-5,-11,3,5); ctx.fillRect(3,-11,3,5);
-    ctx.fillStyle='#fff'; ctx.fillRect(-4,-10,1,2); ctx.fillRect(4,-10,1,2);
-    if (o.face==='cyber_visor') { ctx.fillStyle='#26f0ff'; ctx.fillRect(-7,-11,15,4); }
-    if (o.face==='ninja_mask') { ctx.fillStyle='#1f2329'; ctx.fillRect(-8,-6,17,7); }
-    if (o.hat==='crown') { ctx.fillStyle='#ffd233'; ctx.fillRect(-8,-23,16,5); ctx.fillRect(-8,-26,3,3); ctx.fillRect(-1,-27,3,4); ctx.fillRect(5,-26,3,3); }
-    else if (o.hat==='halo') { ctx.strokeStyle='#ffe047'; ctx.lineWidth=2; ctx.beginPath(); ctx.ellipse(0,-24,9,3,0,0,Math.PI*2); ctx.stroke(); }
-    else if (o.hat==='wizard_hat') { ctx.fillStyle='#3c248c'; ctx.fillRect(-10,-20,20,3); ctx.fillRect(-6,-28,12,8); }
-    const pe = o.punchTimer>0 ? 10 : 0;
-    ctx.fillStyle='#1c120c'; ctx.fillRect(4+pe,1,7,7); ctx.fillStyle=SKIN_COLORS[o.skin||0]; ctx.fillRect(5+pe,2,5,5);
-    if (o.hand) { ctx.fillStyle=ITEMS[o.hand]?.c1||'#52b5e8'; ctx.fillRect(8+pe,-8,4,13); }
-    if (o.punchTimer>0) { ctx.strokeStyle='rgba(220,250,255,0.9)'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(14,3,13,-1.3,1.3); ctx.stroke(); }
-  }
-  ctx.restore();
-
-  ctx.font='bold 11px Trebuchet MS, sans-serif'; ctx.textAlign='center';
-  ctx.fillStyle='#091826'; ctx.fillText(o.name, Math.round(x+12), Math.round(y-11));
-  ctx.fillStyle=o.isOwner?'#ffe26a':'#fff'; ctx.fillText(o.name, Math.round(x+11), Math.round(y-12));
-  if (o.speech) {
-    const tw = Math.min(180, ctx.measureText(o.speech).width+12);
-    ctx.fillStyle='rgba(255,255,255,0.95)'; ctx.strokeStyle='#10304c'; ctx.lineWidth=2;
-    ctx.fillRect(Math.round(x+11-tw/2), Math.round(y-44), tw, 19); ctx.strokeRect(Math.round(x+11-tw/2), Math.round(y-44), tw, 19);
-    ctx.fillStyle='#102438'; ctx.fillText(o.speech, Math.round(x+11), Math.round(y-31));
-  }
+  drawPixelAvatar(ctx, x, y, {
+    ...o,
+    blink: (o.blinkTimer || 0) > 4.04
+  }, ITEMS, window.GROW_WORLD_EQUIPMENT_ASSETS || {});
 }
 
 function render() {
