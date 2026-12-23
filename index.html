@@ -3455,26 +3455,32 @@ function drawAvatar(x, y, o) {
   ctx.save();
   const customSprite = o.useMainCharacter && window.GROW_WORLD_CHARACTER_SPRITE;
   if (customSprite) {
-    // A single-pose RTTEX is animated with subtle whole-sprite transforms.
-    // True limb/frame animation will require additional character poses.
+    // The supplied RTTEX is one 186x271 pose, not a frame sheet. Keep its
+    // original aspect ratio and anchor the feet to the physics body.
+    const sprite = window.GROW_WORLD_CHARACTER_SPRITE;
     const phase = o.walkPhase || 0;
     const moving = !!o.isMoving;
     const jumping = !!o.isJumping;
     const falling = !!o.isFalling;
     const punch = (o.punchTimer || 0) > 0;
-    const bob = moving && !jumping && !falling ? Math.abs(Math.sin(phase * 2)) * 1.4 : Math.sin(performance.now()/420) * 0.55;
-    const stretchY = jumping ? 1.055 : (falling ? 0.94 : 1);
-    const stretchX = jumping ? 0.96 : (falling ? 1.035 : 1);
-    const lean = moving ? Math.sin(phase) * 0.045 : (punch ? 0.07 : 0);
-    ctx.translate(Math.round(x + 11), Math.round(y + 15 + bob));
+    const drawHeight = 34;
+    const drawWidth = drawHeight * (sprite.width / sprite.height);
+    const walkWave = moving && !jumping && !falling ? Math.sin(phase) : 0;
+    const bob = moving && !jumping && !falling
+      ? Math.abs(Math.sin(phase * 2)) * 1.15
+      : Math.sin(performance.now() / 520) * 0.35;
+    const stretchY = jumping ? 1.045 : (falling ? 0.965 : (moving ? 1 - Math.abs(walkWave) * 0.018 : 1));
+    const stretchX = jumping ? 0.975 : (falling ? 1.02 : (moving ? 1 + Math.abs(walkWave) * 0.018 : 1));
+    const lean = moving ? walkWave * 0.055 : (punch ? 0.095 : 0);
+    ctx.translate(Math.round(x + player.w / 2), Math.round(y + player.h + bob));
     ctx.scale((o.dir || 1) * stretchX, stretchY);
     ctx.rotate(lean);
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(window.GROW_WORLD_CHARACTER_SPRITE, -15, -17, 30, 34);
+    ctx.drawImage(sprite, -drawWidth / 2, -drawHeight, drawWidth, drawHeight);
     if (punch) {
-      ctx.strokeStyle = 'rgba(220,250,255,0.9)';
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(13, 2, 11, -1.25, 1.25); ctx.stroke();
+      ctx.strokeStyle = 'rgba(220,250,255,0.92)';
+      ctx.lineWidth = 1.7;
+      ctx.beginPath(); ctx.arc(drawWidth * 0.34, -drawHeight * 0.58, 7, -1.15, 1.15); ctx.stroke();
     }
   } else {
     ctx.translate(Math.round(x+11), Math.round(y+15));
