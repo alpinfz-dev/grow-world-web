@@ -1755,8 +1755,10 @@ async function loadGrassRTTEX() {
     const context = canvas.getContext('2d', { alpha: true });
     const pixels = new Uint8ClampedArray(raw.slice(pixelOffset, pixelOffset + pixelLength));
     context.putImageData(new ImageData(pixels, width, height), 0, 0);
-    SPRITES.grass = canvas;
-    console.info('GROW WORLD: native grass RTTEX loaded', width + 'x' + height);
+    // This imported grass-topped soil texture is assigned to Dirt ID 2,
+    // which is the base terrain used throughout generated Dirt worlds.
+    SPRITES.dirt = canvas;
+    console.info('GROW WORLD: native Dirt RTTEX loaded', width + 'x' + height);
     return true;
   } catch (error) {
     console.warn('GROW WORLD: RTTEX grass fallback is active.', error);
