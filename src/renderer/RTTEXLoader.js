@@ -134,6 +134,51 @@ export async function decodeRTTEX(buffer, options = {}) {
     }
   }
 
+  // Optional character-only cleanup for RTTEX conversions that flattened
+  // transparent black backgrounds into fully opaque black pixels. Flood-fill
+  // only near-black pixels connected to the image border, preserving enclosed
+  // black details such as eyes and outlines.
+  if (options.removeEdgeBlackBackground === true) {
+    const pixelCount = originalWidth * originalHeight;
+    const visited = new Uint8Array(pixelCount);
+    const queue = new Int32Array(pixelCount);
+    let head = 0, tail = 0, removedBackgroundPixels = 0;
+    const isBackground = (index) => {
+      const p = index * 4;
+      return rgba[p + 3] !== 0 &&
+        rgba[p] <= 24 && rgba[p + 1] <= 24 && rgba[p + 2] <= 24;
+    };
+    const add = (index) => {
+      if (index < 0 || index >= pixelCount || visited[index] || !isBackground(index)) return;
+      visited[index] = 1;
+      queue[tail++] = index;
+    };
+    for (let x = 0; x < originalWidth; x++) {
+      add(x);
+      add((originalHeight - 1) * originalWidth + x);
+    }
+    for (let y = 0; y < originalHeight; y++) {
+      add(y * originalWidth);
+      add(y * originalWidth + originalWidth - 1);
+    }
+    while (head < tail) {
+      const index = queue[head++];
+      const p = index * 4;
+      rgba[p + 3] = 0;
+      removedBackgroundPixels++;
+      const x = index % originalWidth;
+      if (x > 0) add(index - 1);
+      if (x + 1 < originalWidth) add(index + 1);
+      if (index >= originalWidth) add(index - originalWidth);
+      if (index + originalWidth < pixelCount) add(index + originalWidth);
+    }
+    metadata.backgroundCleanup = {
+      method: 'edge-connected near-black flood fill',
+      threshold: 24,
+      removedPixels: removedBackgroundPixels
+    };
+  }
+
   let minR=255,maxR=0,minG=255,maxG=0,minB=255,maxB=0,minA=255,maxA=0;
   let transparentPixels=0, opaquePixels=0, partialAlphaPixels=0;
   for (let i=0; i<rgba.length; i+=4) {
