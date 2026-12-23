@@ -24,7 +24,19 @@ async function inflateZlib(bytes) {
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
-function rgbaToCanvas(rgba, width, height) {
+function rgbaToCanvas(rgba, width, height, flipY = false) {
+  // Some RTTEX sources store rows bottom-to-top. Reverse rows before
+  // putImageData so the texture keeps the expected top-to-bottom orientation.
+  if (flipY) {
+    const rowBytes = width * 4;
+    const flipped = new Uint8Array(rgba.length);
+    for (let y = 0; y < height; y++) {
+      const sourceStart = (height - 1 - y) * rowBytes;
+      flipped.set(rgba.subarray(sourceStart, sourceStart + rowBytes), y * rowBytes);
+    }
+    rgba = flipped;
+  }
+
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -35,7 +47,7 @@ function rgbaToCanvas(rgba, width, height) {
   return canvas;
 }
 
-export async function decodeRTTEX(buffer) {
+export async function decodeRTTEX(buffer, options = {}) {
   const packed = new Uint8Array(buffer);
   if (packed.length < RTPACK_HEADER_SIZE || readTag(packed, 0, 6) !== 'RTPACK') {
     throw new Error('Invalid RTPACK signature');
@@ -68,11 +80,15 @@ export async function decodeRTTEX(buffer) {
     throw new Error('RTTXTR RGBA length mismatch: expected ' + pixelEnd + ', got ' + raw.length);
   }
 
-  return { canvas: rgbaToCanvas(raw.subarray(RTTXTR_HEADER_SIZE, pixelEnd), width, height), width, height };
+  return {
+    canvas: rgbaToCanvas(raw.subarray(RTTXTR_HEADER_SIZE, pixelEnd), width, height, options.flipY === true),
+    width,
+    height
+  };
 }
 
 export async function loadRTTEX(url, options = {}) {
   const response = await fetch(url, { cache: options.cache || 'force-cache' });
   if (!response.ok) throw new Error('RTTEX request failed (' + response.status + ')');
-  return decodeRTTEX(await response.arrayBuffer());
+  return decodeRTTEX(await response.arrayBuffer(), options);
 }
