@@ -1121,6 +1121,8 @@
 
 <script type="module">
 import { loadRTTEX } from './src/renderer/RTTEXLoader.js';
+import { TextureAtlas } from './src/renderer/TextureAtlas.js';
+import { ItemRegistry } from './src/renderer/ItemRegistry.js';
 // Optional Firebase v11 ESM multiplayer imports (loaded dynamically only if configured)
 const DEFAULT_FIREBASE_CONFIG = null;
 const FIREBASE_VER = '11.6.1';
@@ -1715,12 +1717,31 @@ function buildSprites() {
  */
 async function loadDirtRTTEX() {
   try {
-    const result = await loadRTTEX('./assets/tiles/dirt-grass-64.rttex');
-    SPRITES.dirt = result.canvas;
-    console.info('GROW WORLD: Dirt RTTEX loaded', result.width + 'x' + result.height);
+    const registry = await ItemRegistry.load('./data/texture-registry.json');
+    const dirt = registry.get('dirt');
+    if (!dirt || dirt.localItemId !== 'dirt') throw new Error('Dirt texture mapping is missing or invalid');
+
+    const result = await loadRTTEX(dirt.texture);
+    const atlas = new TextureAtlas();
+    const sprite = atlas.register(dirt.key, result.canvas, dirt.region || null);
+    if (!sprite || sprite.width !== result.width || sprite.height !== result.height) {
+      throw new Error('Dirt texture registration failed');
+    }
+
+    // One canonical sprite reference is consumed by world, inventory,
+    // hotbar, drops and item preview through the existing SPRITES[id] path.
+    SPRITES[dirt.localItemId] = sprite;
+    window.GROW_WORLD_ASSET_STATUS = {
+      dirt: 'loaded',
+      width: result.width,
+      height: result.height,
+      source: dirt.texture
+    };
+    console.info('[GROW WORLD] Dirt RTTEX registered:', result.width + 'x' + result.height);
     return true;
   } catch (error) {
-    console.error('GROW WORLD: Dirt RTTEX failed; procedural fallback remains active.', error);
+    window.GROW_WORLD_ASSET_STATUS = { dirt: 'fallback', error: String(error && error.message || error) };
+    console.error('[GROW WORLD] Dirt RTTEX could not be registered; procedural fallback remains active.', error);
     return false;
   }
 }
