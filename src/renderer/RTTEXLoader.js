@@ -68,15 +68,11 @@ export async function decodeRTTEX(buffer, options = {}) {
   if (raw.length < RTTXTR_HEADER_SIZE) throw new Error('Truncated RTTXTR header');
 
   const textureView = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
-  const width = textureView.getUint32(8, true);
-  const height = textureView.getUint32(12, true);
-  if (!width || !height || width > MAX_TEXTURE_DIMENSION || height > MAX_TEXTURE_DIMENSION) {
-    throw new Error('Unsupported RTTXTR dimensions');
-  }
-
-  // RTTEX uses a 100-byte texture header followed by one or more
-  // 24-byte mip headers. Pixel data is not guaranteed to be RGBA8:
-  // RGB, RGBA and GPU-compressed/embedded formats are also valid.
+  // RTTEX width/height may be power-of-two padded dimensions. The game
+  // stores the real image dimensions separately and each source row uses
+  // the padded width as its stride.
+  const height = textureView.getUint32(8, true);
+  const width = textureView.getUint32(12, true);
   const format = textureView.getInt32(16, true);
   const originalHeight = textureView.getInt32(20, true);
   const originalWidth = textureView.getInt32(24, true);
@@ -84,48 +80,75 @@ export async function decodeRTTEX(buffer, options = {}) {
   const alreadyCompressed = raw[29] !== 0;
   const mipmapCount = textureView.getInt32(32, true);
   const mipHeaderOffset = 100;
-  const mipHeight = raw.length >= mipHeaderOffset + 24
-    ? new DataView(raw.buffer, raw.byteOffset + mipHeaderOffset, 24).getInt32(0, true) : 0;
-  const mipWidth = raw.length >= mipHeaderOffset + 24
-    ? new DataView(raw.buffer, raw.byteOffset + mipHeaderOffset, 24).getInt32(4, true) : 0;
-  const mipDataSize = raw.length >= mipHeaderOffset + 24
-    ? new DataView(raw.buffer, raw.byteOffset + mipHeaderOffset, 24).getInt32(8, true) : 0;
-  const pixelOffset = RTTXTR_HEADER_SIZE;
-  const payloadBytes = raw.length - pixelOffset;
-  const channels = usesAlpha ? 4 : 3;
-  const expectedBytes = width * height * channels;
-  const metadata = {
-    format, originalWidth, originalHeight, usesAlpha, alreadyCompressed,
-    mipmapCount, mipWidth, mipHeight, mipDataSize, payloadBytes
-  };
-
-  if (payloadBytes !== expectedBytes) {
-    throw new Error(
-      'Unsupported RTTEX pixel layout: ' +
-      JSON.stringify(metadata) +
-      '; expected ' + expectedBytes + ' bytes for ' + channels + '-channel pixels'
-    );
+  if (!width || !height || width > MAX_TEXTURE_DIMENSION || height > MAX_TEXTURE_DIMENSION) {
+    throw new Error('Unsupported RTTEX padded dimensions: ' + width + 'x' + height);
+  }
+  if (!originalWidth || !originalHeight ||
+      originalWidth > width || originalHeight > height ||
+      originalWidth > MAX_TEXTURE_DIMENSION || originalHeight > MAX_TEXTURE_DIMENSION) {
+    throw new Error('Invalid RTTEX original dimensions: ' + originalWidth + 'x' + originalHeight +
+      ' inside ' + width + 'x' + height);
+  }
+  if (mipmapCount < 1 || raw.length < mipHeaderOffset + 24) {
+    throw new Error('RTTEX has no readable mipmap header');
   }
 
-  // Convert RGB to RGBA for Canvas; preserve the alpha channel when present.
-  let rgba;
+  const mipView = new DataView(raw.buffer, raw.byteOffset + mipHeaderOffset, 24);
+  const mipHeight = mipView.getInt32(0, true);
+  const mipWidth = mipView.getInt32(4, true);
+  const mipDataSize = mipView.getInt32(8, true);
+  const pixelOffset = RTTXTR_HEADER_SIZE;
+  const channels = usesAlpha ? 4 : 3;
+  const sourceStride = width * channels;
+  const sourceBytesNeeded = sourceStride * originalHeight;
+  const outputBytes = originalWidth * originalHeight * channels;
+  const payloadBytes = raw.length - pixelOffset;
+  const metadata = {
+    format, width, height, originalWidth, originalHeight,
+    usesAlpha, alreadyCompressed, mipmapCount,
+    mipWidth, mipHeight, mipDataSize, payloadBytes,
+    sourceBytesNeeded, channels
+  };
+
+  // Match the reference RTTEX reader: crop the padded texture to
+  // originalWidth/originalHeight, while stepping rows by padded width.
+  // format=5121 is GL_UNSIGNED_BYTE; bUsesAlpha selects RGB vs RGBA.
+  const availableMipBytes = mipDataSize > 0 ? Math.min(mipDataSize, payloadBytes) : payloadBytes;
+  if (availableMipBytes < sourceBytesNeeded || raw.length < pixelOffset + sourceBytesNeeded) {
+    throw new Error('RTTEX base mip is shorter than its padded row layout: ' +
+      JSON.stringify(metadata));
+  }
+
+  const source = raw.subarray(pixelOffset, pixelOffset + sourceBytesNeeded);
+  let cropped;
   if (usesAlpha) {
-    rgba = raw.subarray(pixelOffset, raw.length);
+    cropped = new Uint8Array(outputBytes);
+    const sourceRowBytes = sourceStride;
+    const targetRowBytes = originalWidth * 4;
+    for (let y = 0; y < originalHeight; y++) {
+      const from = y * sourceRowBytes;
+      cropped.set(source.subarray(from, from + targetRowBytes), y * targetRowBytes);
+    }
   } else {
-    const rgb = raw.subarray(pixelOffset, raw.length);
-    rgba = new Uint8Array(width * height * 4);
+    const rgb = new Uint8Array(originalWidth * originalHeight * 3);
+    const targetRowBytes = originalWidth * 3;
+    for (let y = 0; y < originalHeight; y++) {
+      const from = y * sourceStride;
+      rgb.set(source.subarray(from, from + targetRowBytes), y * targetRowBytes);
+    }
+    cropped = new Uint8Array(originalWidth * originalHeight * 4);
     for (let src = 0, dst = 0; src < rgb.length; src += 3, dst += 4) {
-      rgba[dst] = rgb[src];
-      rgba[dst + 1] = rgb[src + 1];
-      rgba[dst + 2] = rgb[src + 2];
-      rgba[dst + 3] = 255;
+      cropped[dst] = rgb[src];
+      cropped[dst + 1] = rgb[src + 1];
+      cropped[dst + 2] = rgb[src + 2];
+      cropped[dst + 3] = 255;
     }
   }
 
   return {
-    canvas: rgbaToCanvas(rgba, width, height, options.flipY === true),
-    width,
-    height,
+    canvas: rgbaToCanvas(cropped, originalWidth, originalHeight, options.flipY === true),
+    width: originalWidth,
+    height: originalHeight,
     metadata
   };
 }
