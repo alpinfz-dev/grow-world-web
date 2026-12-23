@@ -1820,7 +1820,7 @@ async function loadDirtRTTEX() {
 async function loadMainCharacterRTTEX() {
   const path = './assets/characters/IMG_76242838-e5d6-4cd5-bb3c-06f983ad9872.rttex';
   try {
-    const result = await loadRTTEX(path, { cache: 'no-store' });
+    const result = await loadRTTEX(path, { cache: 'no-store', flipY: true });
     if (!result?.canvas || !result.width || !result.height) throw new Error('Decoded character texture is empty');
     window.GROW_WORLD_CHARACTER_SPRITE = result.canvas;
     window.GROW_WORLD_CHARACTER_STATUS = {
