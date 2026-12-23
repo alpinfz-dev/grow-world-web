@@ -1120,6 +1120,7 @@
 </div>
 
 <script type="module">
+import { loadRTTEX } from './src/renderer/RTTEXLoader.js';
 // Optional Firebase v11 ESM multiplayer imports (loaded dynamically only if configured)
 const DEFAULT_FIREBASE_CONFIG = null;
 const FIREBASE_VER = '11.6.1';
@@ -1709,63 +1710,17 @@ function buildSprites() {
 
 
 /**
- * Load the native grass-topped Dirt block texture from RTTEX.
- * The same SPRITES.dirt entry is used by world rendering, inventory,
- * hotbar, drops and item previews, so all Dirt views stay consistent.
- * Falls back to the procedural Dirt sprite if decoding is unavailable.
+ * Load the supplied RTTEX and bind it to the existing Dirt item ID.
+ * World tiles, inventory, hotbar and item previews all read SPRITES.dirt.
  */
 async function loadDirtRTTEX() {
   try {
-    const response = await fetch('./assets/tiles/dirt-grass-64.rttex', { cache: 'force-cache' });
-    if (!response.ok) throw new Error('RTTEX asset request failed: ' + response.status);
-    const packed = new Uint8Array(await response.arrayBuffer());
-    if (packed.length < 32 || String.fromCharCode(...packed.subarray(0, 6)) !== 'RTPACK') {
-      throw new Error('Invalid RTPACK header');
-    }
-    const view = new DataView(packed.buffer, packed.byteOffset, packed.byteLength);
-    const compressedSize = view.getUint32(8, true);
-    const expectedSize = view.getUint32(12, true);
-    const payloadStart = 32;
-    if (!compressedSize || payloadStart + compressedSize > packed.length) {
-      throw new Error('Invalid RTPACK payload length');
-    }
-    if (typeof DecompressionStream === 'undefined') {
-      throw new Error('This browser does not support zlib decompression');
-    }
-    const compressed = packed.slice(payloadStart, payloadStart + compressedSize);
-    const inflatedBuffer = await new Response(
-      new Blob([compressed]).stream().pipeThrough(new DecompressionStream('deflate'))
-    ).arrayBuffer();
-    const raw = new Uint8Array(inflatedBuffer);
-    if (raw.length !== expectedSize || raw.length < 124 ||
-        String.fromCharCode(...raw.subarray(0, 6)) !== 'RTTXTR') {
-      throw new Error('Invalid RTTXTR payload');
-    }
-    const textureView = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
-    const width = textureView.getUint32(8, true);
-    const height = textureView.getUint32(12, true);
-    // RTTXTR header is 124 bytes; RGBA pixels begin immediately after it.
-    const pixelOffset = 124;
-    const pixelLength = width * height * 4;
-    if (!width || !height || width > 2048 || height > 2048 ||
-        pixelOffset + pixelLength !== raw.length) {
-      throw new Error('Unsupported RTTXTR dimensions or pixel layout');
-    }
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    const context = canvas.getContext('2d', { alpha: true });
-    const pixels = new Uint8ClampedArray(raw.slice(pixelOffset, pixelOffset + pixelLength));
-    // Keep source row order: the decoded RTTEX pixel payload is already top-down.
-    context.putImageData(new ImageData(pixels, width, height), 0, 0);
-    if (pixels.length !== width * height * 4) throw new Error('Incomplete RTTXTR RGBA payload');
-    // This imported grass-topped soil texture is assigned to Dirt ID 2,
-    // which is the base terrain used throughout generated Dirt worlds.
-    SPRITES.dirt = canvas;
-    console.info('GROW WORLD: native Dirt RTTEX loaded', width + 'x' + height);
+    const result = await loadRTTEX('./assets/tiles/dirt-grass-64.rttex');
+    SPRITES.dirt = result.canvas;
+    console.info('GROW WORLD: Dirt RTTEX loaded', result.width + 'x' + result.height);
     return true;
   } catch (error) {
-    console.warn('GROW WORLD: procedural Dirt fallback is active.', error);
+    console.error('GROW WORLD: Dirt RTTEX failed; procedural fallback remains active.', error);
     return false;
   }
 }
