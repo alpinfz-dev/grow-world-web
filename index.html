@@ -1748,11 +1748,23 @@ function updateAssetDiagnostics(status) {
   pre.style.cssText = 'white-space:pre-wrap;margin:8px 0 0';
   pre.textContent = details.join('\\n');
   panel.append(pre);
-  const preview = document.createElement('canvas');
-  preview.width = 64; preview.height = 64;
-  preview.style.cssText = 'width:64px;height:64px;image-rendering:pixelated;border:1px solid #789;margin-top:8px;background:#fff';
-  if (sprite) preview.getContext('2d').drawImage(sprite, 0, 0, 64, 64);
-  panel.append(preview);
+  const candidates = window.GROW_WORLD_DIRT_ORIENTATION_TEST || {};
+  const previews = [
+    ['CURRENT IN WORLD', sprite],
+    ['NORMAL ROW ORDER', candidates.normal],
+    ['VERTICALLY FLIPPED', candidates.flipped]
+  ];
+  for (const [label, image] of previews) {
+    if (!image) continue;
+    const caption = document.createElement('div');
+    caption.textContent = label;
+    caption.style.cssText = 'margin-top:8px;font-weight:bold;color:#9edfff';
+    const preview = document.createElement('canvas');
+    preview.width = image.width; preview.height = image.height;
+    preview.style.cssText = 'width:96px;height:96px;image-rendering:pixelated;border:1px solid #789;background:#fff;display:block';
+    preview.getContext('2d').drawImage(image, 0, 0);
+    panel.append(caption, preview);
+  }
 }
  
 async function loadDirtRTTEX() {
@@ -1761,7 +1773,17 @@ async function loadDirtRTTEX() {
     const dirt = registry.get('dirt');
     if (!dirt || dirt.localItemId !== 'dirt') throw new Error('Dirt texture mapping is missing or invalid');
 
-    const result = await loadRTTEX(dirt.texture, { cache: 'no-store', flipY: true });
+    // Decode both row orientations for visual comparison. Keep the current
+    // world sprite unchanged until the correct orientation is confirmed.
+    const [normalResult, flippedResult] = await Promise.all([
+      loadRTTEX(dirt.texture, { cache: 'no-store', flipY: false }),
+      loadRTTEX(dirt.texture, { cache: 'no-store', flipY: true })
+    ]);
+    window.GROW_WORLD_DIRT_ORIENTATION_TEST = {
+      normal: normalResult.canvas,
+      flipped: flippedResult.canvas
+    };
+    const result = flippedResult;
     const atlas = new TextureAtlas();
     const sprite = atlas.register(dirt.key, result.canvas, dirt.region || null);
     if (!sprite || sprite.width !== result.width || sprite.height !== result.height) {
