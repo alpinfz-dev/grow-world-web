@@ -1783,7 +1783,9 @@ async function loadDirtRTTEX() {
       normal: normalResult.canvas,
       flipped: flippedResult.canvas
     };
-    const result = flippedResult;
+    // The supplied PNG reference has grass along the top edge, so use the
+    // original RTTEX row order. The flipped variant remains diagnostic only.
+    const result = normalResult;
     const atlas = new TextureAtlas();
     const sprite = atlas.register(dirt.key, result.canvas, dirt.region || null);
     if (!sprite || sprite.width !== result.width || sprite.height !== result.height) {
