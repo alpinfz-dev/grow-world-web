@@ -3480,7 +3480,19 @@ function render() {
   for (let y=sy;y<=ey;y++) for (let x=sx;x<=ex;x++) { const b=world.bg[y][x]; if(b&&SPRITES[b]) ctx.drawImage(SPRITES[b],x*T,y*T,T,T); }
   for (let y=sy;y<=ey;y++) for (let x=sx;x<=ex;x++) {
     const id=world.tiles[y][x]; if(!id) continue;
-    if(SPRITES[id]) ctx.drawImage(SPRITES[id],x*T,y*T,T,T);
+    if (SPRITES[id]) {
+      if (id === 'dirt') {
+        // Correct Dirt orientation at the world-render stage, independently
+        // of the RTTEX decoder's row-order option.
+        ctx.save();
+        ctx.translate(x * T, (y + 1) * T);
+        ctx.scale(1, -1);
+        ctx.drawImage(SPRITES[id], 0, 0, T, T);
+        ctx.restore();
+      } else {
+        ctx.drawImage(SPRITES[id], x * T, y * T, T, T);
+      }
+    }
     const it = ITEMS[id];
     if (it?.glow) {
       const r=58+Math.sin(tSec*5+x)*5, lg=ctx.createRadialGradient(x*T+16,y*T+16,4,x*T+16,y*T+16,r);
