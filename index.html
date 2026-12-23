@@ -1121,7 +1121,7 @@
 
 <script type="module">
 import { loadRTTEX } from './src/renderer/RTTEXLoader.js?v=character-original-dimensions-4';
-import { createOriginalHumanSprite, drawCharacterEquipmentLayers, loadCharacterEquipment } from './src/character/CharacterEquipment.js?v=human-avatar-v2';
+import { loadCharacterEquipment } from './src/character/CharacterEquipment.js?v=human-avatar-v2';
 import { drawAvatar as drawPixelAvatar, updateCharacterAnimation } from './src/character/CharacterRenderer.js?v=custom-pixel-avatar-v1';
 import { TextureAtlas } from './src/renderer/TextureAtlas.js';
 import { ItemRegistry } from './src/renderer/ItemRegistry.js';
@@ -3349,7 +3349,6 @@ function update(dt) {
     if (n.vy>0 && (isSolid(mx,fy)||isPlat(mx,fy))) { n.y=fy*T-30; n.vy=0; } else n.y=ny;
     updateCharacterAnimation(n, dt, Math.abs(n.vx)>4);
     n.chatTimer -= dt; if (n.chatTimer<=0 && mode==='play') { n.chatTimer=7+Math.random()*10; n.speech=n.lines[Math.floor(Math.random()*n.lines.length)]; n.speechTimer=4.5; }
-    if (n.speechTimer>0) n.speechTimer-=dt;
   });
   // Lerp remote online players
   Object.values(remotePlayers).forEach(rp => { rp.x += (rp.tx-rp.x)*0.22; rp.y += (rp.ty-rp.y)*0.22; updateCharacterAnimation(rp, dt, Math.abs((rp.tx||rp.x)-rp.x)>1); });
@@ -3555,7 +3554,7 @@ function render() {
   npcs.forEach(n => drawAvatar(n.x,n.y,{...n,speech:n.speechTimer>0?n.speech:''}));
   Object.values(remotePlayers).forEach(rp => drawAvatar(rp.x,rp.y,{name:rp.name,dir:rp.dir,...rp.equipped,punchTimer:rp.punch?0.12:0,speech:rp.bubble}));
   if (mode==='play' && !(player.invuln>0 && Math.floor(now/80)%2===0)) {
-    drawAvatar(player.x,player.y,{name:profile.name,dir:player.dir,skin:profile.skin,hair:profile.hair,...profile.equipped,walkPhase:player.walkPhase,punchTimer:player.punchTimer,isMoving:Math.abs(player.vx)>8,isJumping:!player.onGround&&player.vy<0,isFalling:!player.onGround&&player.vy>=0,useMainCharacter:true,isOwner:world.lock?.ownerUid===getEffectiveUid(),speech:player.speechTimer>0?player.speech:''});
+    drawAvatar(player.x,player.y,{name:profile.name,dir:player.dir,skin:profile.skin,hair:profile.hair,...profile.equipped,walkPhase:player.walkPhase,blinkTimer:player.blinkTimer,punchTimer:player.punchTimer,isMoving:Math.abs(player.vx)>8,isJumping:!player.onGround&&player.vy<0,isFalling:!player.onGround&&player.vy>=0,useMainCharacter:true,isOwner:world.lock?.ownerUid===getEffectiveUid(),speech:player.speechTimer>0?player.speech:''});
   }
   particles.forEach(p => { ctx.fillStyle=p.color; ctx.fillRect(Math.round(p.x),Math.round(p.y),p.size,p.size); });
   ctx.font='bold 12px Trebuchet MS, sans-serif'; ctx.textAlign='center';

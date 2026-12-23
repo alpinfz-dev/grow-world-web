@@ -28,7 +28,7 @@ export function updateCharacterAnimation(entity,dt,moving=false) {
   if(!entity||!Number.isFinite(dt)) return;
   for(const key of ['punchTimer','invuln','speechTimer']) if(entity[key]>0) entity[key]=Math.max(0,entity[key]-dt);
   entity.blinkTimer=((entity.blinkTimer||0)+dt)%4.2;
-  if(moving&&entity.onGround) entity.walkPhase=(entity.walkPhase||0)+dt*11;
+  if(moving&&entity.onGround!==false) entity.walkPhase=(entity.walkPhase||0)+dt*11;
   else if(entity.onGround) entity.walkPhase=0;
 }
 function shade(hex,delta) {
