@@ -1121,6 +1121,7 @@
 
 <script type="module">
 import { loadRTTEX } from './src/renderer/RTTEXLoader.js?v=character-original-dimensions-4';
+import { createOriginalHumanSprite, drawCharacterEquipmentLayers, loadCharacterEquipment } from './src/character/CharacterEquipment.js';
 import { TextureAtlas } from './src/renderer/TextureAtlas.js';
 import { ItemRegistry } from './src/renderer/ItemRegistry.js';
 // Optional Firebase v11 ESM multiplayer imports (loaded dynamically only if configured)
@@ -1827,42 +1828,42 @@ async function loadDirtRTTEX() {
 
 
 async function loadMainCharacterRTTEX() {
-  const path = './assets/characters/IMG_76242838-e5d6-4cd5-bb3c-06f983ad9872.rttex';
   try {
-    const result = await loadRTTEX(path, {
-      cache: 'no-store',
-      flipY: true,
-      removeEdgeBlackBackground: true
-    });
-    if (!result?.canvas || !result.width || !result.height) throw new Error('Decoded character texture is empty');
-    window.GROW_WORLD_CHARACTER_SPRITE = result.canvas;
+    // GROW WORLD now uses its own human-shaped pixel character. The legacy
+    // imported RTTEX is intentionally not used as the base avatar.
+    const sprite = createOriginalHumanSprite();
+    if (!sprite || !sprite.width || !sprite.height) throw new Error('Original human sprite generation failed');
+    window.GROW_WORLD_CHARACTER_SPRITE = sprite;
+    window.GROW_WORLD_EQUIPMENT_ASSETS = await loadCharacterEquipment(loadRTTEX);
     window.GROW_WORLD_CHARACTER_STATUS = {
-      state: 'loaded', source: path, width: result.width, height: result.height,
-      animation: 'single-pose-transform',
-      textureMetadata: result.metadata
+      state: 'loaded', source: 'procedural-original-human-v1',
+      width: sprite.width, height: sprite.height,
+      animation: 'procedural-pose-transform',
+      equipmentSlots: Object.keys(window.GROW_WORLD_EQUIPMENT_ASSETS || {})
     };
     updateAssetDiagnostics({
       ...(window.GROW_WORLD_ASSET_STATUS || {}),
-      character: 'loaded', characterSource: path,
-      characterWidth: result.width, characterHeight: result.height,
-      textureMetadata: result.metadata
+      character: 'original human loaded',
+      characterSource: 'procedural-original-human-v1',
+      characterWidth: sprite.width, characterHeight: sprite.height,
+      textureMetadata: null
     });
-    console.info('[GROW WORLD] Main character RTTEX loaded:', result.width + 'x' + result.height);
+    console.info('[GROW WORLD] Original human character ready:', sprite.width + 'x' + sprite.height);
     return true;
   } catch (error) {
     window.GROW_WORLD_CHARACTER_STATUS = {
-      state: 'fallback', source: path, error: String(error && error.message || error)
+      state: 'fallback', source: 'procedural-original-human-v1',
+      error: String(error && error.message || error)
     };
     updateAssetDiagnostics({
       ...(window.GROW_WORLD_ASSET_STATUS || {}),
-      character: 'fallback', characterSource: path,
+      character: 'original human fallback',
       characterError: String(error && error.message || error)
     });
-    console.error('[GROW WORLD] Character RTTEX failed; procedural avatar remains active.', error);
+    console.error('[GROW WORLD] Original human character failed:', error);
     return false;
   }
 }
-
 // =========================================================================
 // 4. GAME STATE, DUAL-MODE FIREBASE & STRICT LOCK GUARDS
 // =========================================================================
@@ -3491,7 +3492,11 @@ function drawAvatar(x, y, o) {
     ctx.scale((o.dir || 1) * stretchX, stretchY);
     ctx.rotate(lean);
     ctx.imageSmoothingEnabled = false;
-    ctx.drawImage(sprite, -drawWidth / 2, -drawHeight, drawWidth, drawHeight);
+    drawCharacterEquipmentLayers(
+      ctx, sprite, drawWidth, drawHeight,
+      profile.equipped || {},
+      window.GROW_WORLD_EQUIPMENT_ASSETS || {}
+    );
     if (punch) {
       ctx.strokeStyle = 'rgba(220,250,255,0.92)';
       ctx.lineWidth = 1.7;
