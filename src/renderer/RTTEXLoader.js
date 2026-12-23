@@ -134,6 +134,24 @@ export async function decodeRTTEX(buffer, options = {}) {
     }
   }
 
+  let minR=255,maxR=0,minG=255,maxG=0,minB=255,maxB=0,minA=255,maxA=0;
+  let transparentPixels=0, opaquePixels=0, partialAlphaPixels=0;
+  for (let i=0; i<rgba.length; i+=4) {
+    const r=rgba[i], g=rgba[i+1], b=rgba[i+2], a=rgba[i+3];
+    minR=Math.min(minR,r); maxR=Math.max(maxR,r);
+    minG=Math.min(minG,g); maxG=Math.max(maxG,g);
+    minB=Math.min(minB,b); maxB=Math.max(maxB,b);
+    minA=Math.min(minA,a); maxA=Math.max(maxA,a);
+    if (a===0) transparentPixels++;
+    else if (a===255) opaquePixels++;
+    else partialAlphaPixels++;
+  }
+  metadata.pixelStats = {
+    minR,maxR,minG,maxG,minB,maxB,minA,maxA,
+    transparentPixels,opaquePixels,partialAlphaPixels,
+    firstRGBA:Array.from(rgba.subarray(0,16))
+  };
+
   return {
     canvas: rgbaToCanvas(rgba, originalWidth, originalHeight, options.flipY === true),
     width: originalWidth,
