@@ -1120,7 +1120,7 @@
 </div>
 
 <script type="module">
-import { loadRTTEX } from './src/renderer/RTTEXLoader.js?v=character-format-diagnostics-2';
+import { loadRTTEX } from './src/renderer/RTTEXLoader.js?v=character-rttx-crop-3';
 import { TextureAtlas } from './src/renderer/TextureAtlas.js';
 import { ItemRegistry } from './src/renderer/ItemRegistry.js';
 // Optional Firebase v11 ESM multiplayer imports (loaded dynamically only if configured)
@@ -1744,7 +1744,7 @@ function updateAssetDiagnostics(status) {
     'Character source: ' + (status.characterSource || './assets/characters/IMG_76242838-e5d6-4cd5-bb3c-06f983ad9872.rttex'),
     'Character size: ' + (status.characterWidth && status.characterHeight ? status.characterWidth + ' x ' + status.characterHeight : 'not available'),
     'Character error: ' + (status.characterError || 'none'),
-    'Decoder: header-aware RTTEX format inspection'
+    'Decoder: padded-mip crop v3 / cache refresh'
   ];
   panel.innerHTML = '';
   const heading = document.createElement('strong');
