@@ -1709,11 +1709,12 @@ function buildSprites() {
 
 
 /**
- * Load the first native GROW WORLD RTTEX terrain sprite.
- * Supported container: RTPACK -> zlib -> RTTXTR RGBA payload.
- * Falls back to the procedural sprite if decoding is unavailable.
+ * Load the native grass-topped Dirt block texture from RTTEX.
+ * The same SPRITES.dirt entry is used by world rendering, inventory,
+ * hotbar, drops and item previews, so all Dirt views stay consistent.
+ * Falls back to the procedural Dirt sprite if decoding is unavailable.
  */
-async function loadGrassRTTEX() {
+async function loadDirtRTTEX() {
   try {
     const response = await fetch('./assets/tiles/dirt-grass-64.rttex', { cache: 'force-cache' });
     if (!response.ok) throw new Error('RTTEX asset request failed: ' + response.status);
@@ -1761,7 +1762,7 @@ async function loadGrassRTTEX() {
     console.info('GROW WORLD: native Dirt RTTEX loaded', width + 'x' + height);
     return true;
   } catch (error) {
-    console.warn('GROW WORLD: RTTEX grass fallback is active.', error);
+    console.warn('GROW WORLD: procedural Dirt fallback is active.', error);
     return false;
   }
 }
@@ -3628,7 +3629,7 @@ document.getElementById('btnInvTrash').onclick = () => { if(selectedDetailId!=='
 // Boot
 window.addEventListener('load', async () => {
   await loadExtendedItemDatabase();
-  resize(); buildSprites(); await loadGrassRTTEX(); loadLocal(); loadWorld('START'); updateHUD(); renderInventory(); updateConnUI();
+  resize(); buildSprites(); await loadDirtRTTEX(); loadLocal(); loadWorld('START'); updateHUD(); renderInventory(); updateConnUI();
   const savedCfg = localStorage.getItem(CFG_KEY);
   if (DEFAULT_FIREBASE_CONFIG) connectFirebase(DEFAULT_FIREBASE_CONFIG);
   else if (savedCfg) { try { connectFirebase(JSON.parse(savedCfg)); } catch (_) {} }
