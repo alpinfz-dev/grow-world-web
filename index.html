@@ -1744,7 +1744,8 @@ async function loadDirtRTTEX() {
     const textureView = new DataView(raw.buffer, raw.byteOffset, raw.byteLength);
     const width = textureView.getUint32(8, true);
     const height = textureView.getUint32(12, true);
-    const pixelOffset = 124;
+    // RTTXTR header is 128 bytes; offset 124 is still header metadata.
+    const pixelOffset = 128;
     const pixelLength = width * height * 4;
     if (!width || !height || width > 2048 || height > 2048 ||
         pixelOffset + pixelLength > raw.length) {
@@ -1755,7 +1756,9 @@ async function loadDirtRTTEX() {
     canvas.height = height;
     const context = canvas.getContext('2d', { alpha: true });
     const pixels = new Uint8ClampedArray(raw.slice(pixelOffset, pixelOffset + pixelLength));
+    // Keep source row order: the decoded RTTEX pixel payload is already top-down.
     context.putImageData(new ImageData(pixels, width, height), 0, 0);
+    if (pixels.length !== width * height * 4) throw new Error('Incomplete RTTXTR RGBA payload');
     // This imported grass-topped soil texture is assigned to Dirt ID 2,
     // which is the base terrain used throughout generated Dirt worlds.
     SPRITES.dirt = canvas;
