@@ -1715,13 +1715,53 @@ function buildSprites() {
  * Load the supplied RTTEX and bind it to the existing Dirt item ID.
  * World tiles, inventory, hotbar and item previews all read SPRITES.dirt.
  */
+function updateAssetDiagnostics(status) {
+  window.GROW_WORLD_ASSET_STATUS = status;
+  let panel = document.getElementById('gwAssetDiagnostics');
+  if (!panel) {
+    panel = document.createElement('section');
+    panel.id = 'gwAssetDiagnostics';
+    panel.style.cssText = 'position:fixed;right:10px;bottom:72px;z-index:99999;width:min(330px,calc(100vw - 20px));max-height:55vh;overflow:auto;background:#101b27;color:#eaf5ff;border:2px solid #52c9ff;border-radius:10px;padding:12px;font:12px/1.45 monospace;box-shadow:0 8px 30px #0009;display:none';
+    const button = document.createElement('button');
+    button.id = 'gwAssetDiagnosticsToggle';
+    button.type = 'button';
+    button.textContent = 'ASSET CHECK';
+    button.style.cssText = 'position:fixed;right:10px;bottom:12px;z-index:100000;background:#123c55;color:#fff;border:2px solid #52c9ff;border-radius:8px;padding:9px 12px;font:bold 11px monospace';
+    button.addEventListener('click', () => { panel.style.display = panel.style.display === 'none' ? 'block' : 'none'; });
+    document.body.append(button, panel);
+  }
+  const ok = status.dirt === 'loaded';
+  const sprite = SPRITES.dirt;
+  const details = [
+    'DIRT RTTEX: ' + (ok ? 'LOADED' : 'FALLBACK / FAILED'),
+    'Source: ' + (status.source || './assets/tiles/dirt-grass-64.rttex'),
+    'Decoded: ' + (status.width && status.height ? status.width + ' x ' + status.height : 'not available'),
+    'SPRITES.dirt: ' + (sprite ? sprite.width + ' x ' + sprite.height : 'missing'),
+    'Replaced procedural sprite: ' + (status.replaced ? 'YES' : 'NO'),
+    'Error: ' + (status.error || 'none')
+  ];
+  panel.innerHTML = '';
+  const heading = document.createElement('strong');
+  heading.textContent = 'GROW WORLD ASSET DIAGNOSTICS';
+  panel.append(heading);
+  const pre = document.createElement('pre');
+  pre.style.cssText = 'white-space:pre-wrap;margin:8px 0 0';
+  pre.textContent = details.join('\\n');
+  panel.append(pre);
+  const preview = document.createElement('canvas');
+  preview.width = 64; preview.height = 64;
+  preview.style.cssText = 'width:64px;height:64px;image-rendering:pixelated;border:1px solid #789;margin-top:8px;background:#fff';
+  if (sprite) preview.getContext('2d').drawImage(sprite, 0, 0, 64, 64);
+  panel.append(preview);
+}
+ 
 async function loadDirtRTTEX() {
   try {
     const registry = await ItemRegistry.load('./data/texture-registry.json');
     const dirt = registry.get('dirt');
     if (!dirt || dirt.localItemId !== 'dirt') throw new Error('Dirt texture mapping is missing or invalid');
 
-    const result = await loadRTTEX(dirt.texture);
+    const result = await loadRTTEX(dirt.texture, { cache: 'no-store' });
     const atlas = new TextureAtlas();
     const sprite = atlas.register(dirt.key, result.canvas, dirt.region || null);
     if (!sprite || sprite.width !== result.width || sprite.height !== result.height) {
@@ -1730,17 +1770,16 @@ async function loadDirtRTTEX() {
 
     // One canonical sprite reference is consumed by world, inventory,
     // hotbar, drops and item preview through the existing SPRITES[id] path.
+    const proceduralSprite = SPRITES[dirt.localItemId];
     SPRITES[dirt.localItemId] = sprite;
-    window.GROW_WORLD_ASSET_STATUS = {
-      dirt: 'loaded',
-      width: result.width,
-      height: result.height,
-      source: dirt.texture
-    };
+    updateAssetDiagnostics({
+      dirt: 'loaded', width: result.width, height: result.height,
+      source: dirt.texture, replaced: SPRITES[dirt.localItemId] === sprite && sprite !== proceduralSprite
+    });
     console.info('[GROW WORLD] Dirt RTTEX registered:', result.width + 'x' + result.height);
     return true;
   } catch (error) {
-    window.GROW_WORLD_ASSET_STATUS = { dirt: 'fallback', error: String(error && error.message || error) };
+    updateAssetDiagnostics({ dirt: 'fallback', error: String(error && error.message || error), replaced: false });
     console.error('[GROW WORLD] Dirt RTTEX could not be registered; procedural fallback remains active.', error);
     return false;
   }
