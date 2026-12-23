@@ -1743,7 +1743,8 @@ function updateAssetDiagnostics(status) {
     'MAIN CHARACTER RTTEX: ' + (status.character === 'loaded' ? 'LOADED' : status.character === 'fallback' ? 'FAILED / PROCEDURAL AVATAR' : 'NOT CHECKED'),
     'Character source: ' + (status.characterSource || './assets/characters/IMG_76242838-e5d6-4cd5-bb3c-06f983ad9872.rttex'),
     'Character size: ' + (status.characterWidth && status.characterHeight ? status.characterWidth + ' x ' + status.characterHeight : 'not available'),
-    'Character error: ' + (status.characterError || 'none')
+    'Character error: ' + (status.characterError || 'none'),
+    'Decoder: header-aware RTTEX format inspection'
   ];
   panel.innerHTML = '';
   const heading = document.createElement('strong');
