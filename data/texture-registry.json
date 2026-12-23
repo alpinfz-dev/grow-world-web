@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "description": "GROW WORLD local item texture mapping. The Dirt image is a standalone 64x64 RTTEX supplied for this project, not an atlas page.",
+  "items": [
+    {
+      "key": "dirt",
+      "localItemId": "dirt",
+      "texture": "./assets/tiles/dirt-grass-64.rttex",
+      "format": "rttex",
+      "region": null,
+      "usage": [
+        "world",
+        "inventory",
+        "hotbar",
+        "item-preview"
+      ]
+    }
+  ]
+}
